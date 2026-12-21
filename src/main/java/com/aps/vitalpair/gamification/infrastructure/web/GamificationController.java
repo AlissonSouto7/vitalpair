@@ -1,5 +1,6 @@
 package com.aps.vitalpair.gamification.infrastructure.web;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ import com.aps.vitalpair.gamification.domain.port.in.GetUserBadgesUseCase;
 import com.aps.vitalpair.shared.security.AuthenticatedUser;
 import com.aps.vitalpair.shared.web.ApiResponse;
 import com.aps.vitalpair.shared.web.StandardApiResponses;
+import com.aps.vitalpair.user.domain.port.in.UserDayUseCase;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,35 +27,49 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/v1/gamification")
 public class GamificationController {
 
+    /**
+     * How many closed weeks come back with the scoreboard.
+     *
+     * <p>Three months of them. Far enough back to show a run, short enough that the screen
+     * does not need paging for something nobody scrolls.
+     */
+    private static final int HISTORY_WEEKS = 12;
+
     private final GetStreaksUseCase getStreaksUseCase;
     private final GetLevelUseCase getLevelUseCase;
     private final GetCompetitionUseCase getCompetitionUseCase;
     private final GetUserBadgesUseCase getUserBadgesUseCase;
     private final GetBadgeCatalogUseCase getBadgeCatalogUseCase;
+    private final UserDayUseCase userDayUseCase;
 
     public GamificationController(
             GetStreaksUseCase getStreaksUseCase,
             GetLevelUseCase getLevelUseCase,
             GetCompetitionUseCase getCompetitionUseCase,
             GetUserBadgesUseCase getUserBadgesUseCase,
-            GetBadgeCatalogUseCase getBadgeCatalogUseCase) {
+            GetBadgeCatalogUseCase getBadgeCatalogUseCase,
+            UserDayUseCase userDayUseCase) {
         this.getStreaksUseCase = getStreaksUseCase;
         this.getLevelUseCase = getLevelUseCase;
         this.getCompetitionUseCase = getCompetitionUseCase;
         this.getUserBadgesUseCase = getUserBadgesUseCase;
         this.getBadgeCatalogUseCase = getBadgeCatalogUseCase;
+        this.userDayUseCase = userDayUseCase;
     }
 
     @StandardApiResponses
     @Operation(
             summary = "The caller's streaks",
             description =
-                    "Current and record streak per type (meals, activities). Only the first record of a type per day advances a streak.")
+                    "Current and record streak per type (meals, activities). Only the first record of a type per day advances a streak. Each one also says whether it already counts today and whether today is the day it breaks, judged against the caller's own date rather than the device's.")
     @GetMapping("/streaks")
     public ResponseEntity<ApiResponse<List<StreakResponse>>> streaks(
             @AuthenticationPrincipal AuthenticatedUser principal) {
+        // O dia da própria pessoa, lido uma vez: todas as sequências têm de ser julgadas
+        // contra a mesma data, senão duas respostas da mesma chamada podem discordar.
+        LocalDate today = userDayUseCase.today(principal.userId());
         List<StreakResponse> streaks = getStreaksUseCase.getStreaks(principal.userId()).stream()
-                .map(StreakResponse::from)
+                .map(streak -> StreakResponse.from(streak, today))
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(streaks));
     }
@@ -72,12 +88,13 @@ public class GamificationController {
     @Operation(
             summary = "This week's scoreboard",
             description =
-                    "Both members' points for the current week, Monday to Sunday, and the leader. A tie has no winner. Meals are worth 10 points, activities 15, every seventh consecutive day 50 more.")
+                    "Both members' points for the current week, Monday to Sunday, and the leader. A tie has no winner. Meals are worth 10 points, activities 15, every seventh consecutive day 50 more. The closed weeks come with it, most recent first, each already said from the caller's side as yours, theirs and WON/LOST/TIED.")
     @GetMapping("/competition")
     public ResponseEntity<ApiResponse<CompetitionResponse>> competition(
             @AuthenticationPrincipal AuthenticatedUser principal) {
         var score = getCompetitionUseCase.getCurrentCompetition(principal.userId());
-        return ResponseEntity.ok(ApiResponse.ok(CompetitionResponse.from(score)));
+        var history = getCompetitionUseCase.getHistory(principal.userId(), HISTORY_WEEKS);
+        return ResponseEntity.ok(ApiResponse.ok(CompetitionResponse.from(score, history)));
     }
 
     @StandardApiResponses

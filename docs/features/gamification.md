@@ -2,7 +2,7 @@
 
 - **Status**: shipped
 - **Owner**: @AlissonSouto7
-- **Last updated**: 2026-10-13
+- **Last updated**: 2026-12-21
 
 ## What it is and where it lives
 
@@ -19,7 +19,7 @@ another's service.
 | ----------------- | ------------------------------------------------------------------ |
 | Frontend route    | `/gamification`, plus the scoreboard and the level on `/dashboard` |
 | Who can access it | authenticated user                                                 |
-| Backend package   | `com.aps.vitalpair.gamification` (41 classes, 1,188 lines)         |
+| Backend package   | `com.aps.vitalpair.gamification` (49 classes, 1,674 lines)         |
 | Feature flag      | none                                                               |
 
 ## Architecture
@@ -38,13 +38,13 @@ another's service.
 
 All reads, all authenticated.
 
-| Method | Path                                  | Action                              |
-| ------ | ------------------------------------- | ----------------------------------- |
-| GET    | `/api/v1/gamification/streaks`        | The caller's streaks, one per type  |
-| GET    | `/api/v1/gamification/competition`    | This week's scoreboard for the pair |
-| GET    | `/api/v1/gamification/badges`         | Badges the caller has earned        |
-| GET    | `/api/v1/gamification/badges/catalog` | Every badge that exists             |
-| GET    | `/api/v1/gamification/level`          | The caller's level and what is left |
+| Method | Path                                  | Action                                                                          |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------- |
+| GET    | `/api/v1/gamification/streaks`        | The caller's streaks, one per type                                              |
+| GET    | `/api/v1/gamification/competition`    | This week's scoreboard for the pair, and up to twelve closed weeks in `history` |
+| GET    | `/api/v1/gamification/badges`         | Badges the caller has earned                                                    |
+| GET    | `/api/v1/gamification/badges/catalog` | Every badge that exists                                                         |
+| GET    | `/api/v1/gamification/level`          | The caller's level and what is left                                             |
 
 The level endpoint is the only read that owns no table: it sums `point_events`,
 which belongs to `season`.
@@ -71,7 +71,7 @@ the caller, and `point_events` belongs to `season`.
 | -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `user_streaks`       | `V4__create_gamification.sql` | `UNIQUE (user_id, type)`, `type IN ('NUTRITION_LOG','ACTIVITY')`                         |
 | `competition_scores` | `V4`                          | `UNIQUE (tenant_id, week_start)`, `winner_id` FK to `users`                              |
-| `badges`             | `V6__create_badges.sql`       | Global catalogue, five seeded rows                                                       |
+| `badges`             | `V6__create_badges.sql`       | Global catalogue: five rows from V6, four weight ones from V34                           |
 | `user_badges`        | `V6`                          | `UNIQUE (user_id, badge_id)`, which is what makes awarding idempotent                    |
 | badge text           | `V12__rebrand_badge_text.sql` | A separate migration because V6 had already run and an applied migration is never edited |
 
@@ -105,7 +105,6 @@ the caller, and `point_events` belongs to `season`.
 | G-1 | Medium        | `CompetitionService#addPoints`, `StreakService#registerActivity` | Both are read-modify-write with no lock and no `@Version`; there is no optimistic locking anywhere in the codebase. In theory two concurrent awards can lose a write, or both pass the once-a-day gate | **Measured and not reproduced.** `ConcurrentScoringIT` fires six meal logs released together by a barrier, asserts the requests really overlapped, and finds exactly 10 points and a ledger that still matches the scoreboard. So the race is real in the code shape and does not materialise under the conditions tested | It is not currently a defect anyone can observe, and the honest fix (an atomic `UPDATE ... SET score = score + ?`, or a unique key on the ledger) is a change to the scoring core. Recorded with the evidence rather than fixed blind |
 | G-2 | Low           | `V4`, `V16`                                                      | `points` is a plain `INT` with no `CHECK (points > 0)`, and `addPoints` has no floor                                                                                                                   | Nothing passes a negative today, verified by reading every call site                                                                                                                                                                                                                                                      | A penalty feature or a bug could drive a score negative, and `winnerByLedger` starts from `Long.MIN_VALUE` so it would still crown someone                                                                                            |
 | G-3 | Low           | `point_events`                                                   | No unique constraint of any kind, so the ledger has no idempotency key                                                                                                                                 | Any redelivery or duplicate award inflates the season total permanently and undetectably                                                                                                                                                                                                                                  | A natural key on `(tenant_id, user_id, source, occurred_at)` would make `record` idempotent at no cost, given one award per user, source and day. Worth doing                                                                         |
-| G-4 | Low           | `BadgeCategory`                                                  | The `WEIGHT` category exists in the enum and in the database CHECK, and no badge is ever seeded or awarded with it                                                                                     | Dead value. Weight logging exists and grants no badge                                                                                                                                                                                                                                                                     | Product gap rather than a defect                                                                                                                                                                                                      |
 | G-5 | Informational | `CompetitionResponse`                                            | Returns `user1Score`, `user2Score` and a raw `winnerId`, so the client must fetch the pair separately to know which slot it is                                                                         | Not a leak: both users share the tenant and `/api/v1/pair` already exposes those ids                                                                                                                                                                                                                                      | Inconsistent with `SeasonResponse`, which resolves you-versus-rival server side. Worth aligning                                                                                                                                       |
 
 ### Verified and fine
@@ -116,20 +115,22 @@ the caller, and `point_events` belongs to `season`.
 | The ledger agrees with the scoreboard              | `ConcurrentScoringIT.theLedgerStillAgreesWithTheScoreboardAfterConcurrentScoring`                                                                                                                                                                                                         | 2026-09-06 |
 | Awarding a badge twice does nothing                | `BadgeServiceTest.awardNaoDuplicaQuandoJaTem` verifies `save` is never called                                                                                                                                                                                                             | 2026-09-06 |
 | A listener failure cannot roll back the meal       | Every handler is `AFTER_COMMIT` + `REQUIRES_NEW`; read and confirmed                                                                                                                                                                                                                      | 2026-09-06 |
-| No cross-tenant read                               | `TenantIsolationIT` covers all four endpoints via the controller's base path                                                                                                                                                                                                              | 2026-09-06 |
+| No cross-tenant read                               | `TenantIsolationIT` covers the endpoints via the controller's base path                                                                                                                                                                                                                   | 2026-09-06 |
 | Reads are scoped                                   | Streak and badge queries filter by `user_id`, which is strictly narrower than `tenant_id`; the scoreboard filters by `tenant_id` taken from the principal, never from the request                                                                                                         | 2026-09-06 |
 | A future date cannot fabricate a streak or a score | Was G-6: `loggedAt` had no upper bound, and a burst of future-dated logs built a seven-day streak, its bonus and a winning score in seconds. `@NotInFuture` on both log DTOs now refuses it; `BackdatedScoringIT` proves the exploit scores zero and an honest backdated entry still logs | 2026-09-11 |
 
 ## Tests
 
-| Test                                       | Type        | Risk it covers                                                                                                                                                                                                                                                         |
-| ------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `StreakServiceTest` (4 cases)              | unit        | Creation, consecutive increment, reset on a gap keeping the record, and R-2                                                                                                                                                                                            |
-| `BadgeServiceTest` (4 cases)               | unit        | Award, R-7, R-8, and the catalogue join                                                                                                                                                                                                                                |
-| `GamificationEventListenerTest` (12 cases) | unit        | The whole points economy: ten for a meal and fifteen for an activity on both the scoreboard and the ledger; the second record of a day scoring nothing; the streak bonus every seventh day and not on day six; the overtake notification firing on the transition only |
-| `CompetitionServiceTest` (2 cases)         | unit        | Creating the week's row with a winner, and accumulation flipping the lead                                                                                                                                                                                              |
-| `ConcurrentScoringIT` (2 cases)            | integration | G-1, with a barrier and an assertion that the requests actually overlapped                                                                                                                                                                                             |
-| `TenantIsolationIT`                        | integration | Cross-pair reads                                                                                                                                                                                                                                                       |
+| Test                                                 | Type        | Risk it covers                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StreakServiceTest` (4 cases)                        | unit        | Creation, consecutive increment, reset on a gap keeping the record, and R-2                                                                                                                                                                                            |
+| `BadgeServiceTest` (4 cases)                         | unit        | Award, R-7, R-8, and the catalogue join                                                                                                                                                                                                                                |
+| `GamificationEventListenerTest` (12 cases)           | unit        | The whole points economy: ten for a meal and fifteen for an activity on both the scoreboard and the ledger; the second record of a day scoring nothing; the streak bonus every seventh day and not on day six; the overtake notification firing on the transition only |
+| `CompetitionServiceTest` (2 cases)                   | unit        | Creating the week's row with a winner, and accumulation flipping the lead                                                                                                                                                                                              |
+| `ConcurrentScoringIT` (2 cases)                      | integration | G-1, with a barrier and an assertion that the requests actually overlapped                                                                                                                                                                                             |
+| `TenantIsolationIT`                                  | integration | Cross-pair reads                                                                                                                                                                                                                                                       |
+| `CompetitionHistoryIT` (3 cases)                     | integration | A closed week mirrored for each partner, the twelve-week limit, and an empty list for a new account                                                                                                                                                                    |
+| `reachable.test.ts` (5), `GamificationPage.test.tsx` | component   | The grid hides a weight badge the goal rules out, never one already earned                                                                                                                                                                                             |
 
 ```bash
 ./mvnw test -Dtest='StreakServiceTest,BadgeServiceTest,CompetitionServiceTest'
@@ -172,16 +173,70 @@ SELECT count(*) FROM user_streaks WHERE current_count > longest_count;
 SELECT count(*) FROM point_events WHERE points < 0;
 ```
 
+## Closed on 2026-10-14
+
+**The Weight badge family was empty for everybody.** The `WEIGHT` category existed in the
+enum and in V6's CHECK since the beginning and no badge used it, so the screen showed a
+family with nothing in it. V34 adds four, and `WeightMilestone` decides them **in the
+direction of each person's own goal**, not in kilos lost: this product is built for a pair
+with opposite goals, so a badge for losing weight would punish half its users every time
+they succeeded. Whoever chose to maintain is rewarded for the opposite, for not having
+moved; whoever has not said what they want earns nothing, because picking a side would be
+deciding somebody's body for them.
+
+Two things the implementation had to get right, both found by going to the code rather than
+assuming:
+
+- Saving the profile already records a weighing, so the start weight has to be read
+  **before** the upsert. Otherwise the very first weighing measures against the number just
+  typed: a change of zero, forever. Pinned by `ProgressServiceTest`, which verifies the
+  order with `InOrder`.
+- `findRecentByUser` was capped at 26 points, so somebody weighing weekly for two years has
+  their first record outside the window, and that record is exactly what the badge measures
+  against. `findStartWeight` reads the oldest row directly.
+
+**Only the top step was awarded**, which left a hole in the collection of anybody who moved
+in jumps. The API accepts one weighing a day: somebody who goes two weeks without weighing
+and comes back seven kilos along got the seven-kilo badge and never the one for the first
+kilo, which they also earned. Every step reached is awarded now; `awardByCode` was already
+idempotent.
+
+**A badge never said when it was earned.** `earned_at` has been in the table since V6 and
+travels through `EarnedBadge` and `EarnedBadgeResponse` to the API; the screen reduced the
+response to a set of codes and threw the date away. The tile shows it, and the flag for
+"unlocked" is gone as duplicate information: having the date **is** having the badge.
+
+**"Your streak breaks today" was never shown.** `lastActivityDate` was in the response and
+nothing rendered it. The warning is **not** computed in the browser: the rule that continues
+a streak lives in `StreakService` (`last.equals(date.minusDays(1))`) and "today" depends on
+the user's stored time zone, which the device can contradict. A phone left in another zone
+would warn on the wrong day, and an urgent warning on the wrong day is worse than none.
+`StreakState` decides it on the server and `/gamification/streaks` carries `recordedToday`
+and `breaksToday`.
+
+**Every closed week of the scoreboard was written and then ignored.** `competition_scores`
+accumulated a row per week and only the current one was ever read. Measured on the local
+database before the change: 30 rows across 5 distinct weeks, none of it visible. The history
+comes back from the caller's own side (`yours`, `theirs`, `WON`/`LOST`/`TIED`) rather than as
+the stored `user1Score`/`user2Score`, which are positions in the pair and not people: the
+dashboard used to work out which side was its own by comparing its user id with the first
+entry of the member list, and every screen reading the scoreboard carried a copy of that
+reasoning.
+
+**The grid promised weight badges the person could never earn.** The ladder rewards moving
+towards the goal and `WEIGHT_STEADY` rewards not moving, so they exclude each other.
+`isReachable` mirrors which family `WeightMilestone` grants for each goal and hides the
+rest, from the grid and from the total. A badge already earned always stays, whatever the
+goal is now, and everything shows while the goal is unknown.
+
 ## Known debt
 
-| Item | Impact | When it is meant to be addressed |
-| ---- | ------ | -------------------------------- |
-
-| G-1, scoring is not lock-protected | Not observed in practice, real in the code shape | With G-3, as one change to the scoring core |
-| G-3, no idempotency key on the ledger | A duplicate would be permanent and undetectable | Same change |
-| G-2, points can be negative | Latent | With the above |
-| G-4, dead `WEIGHT` badge category | Weight logging grants nothing | Product backlog |
-| G-5, the scoreboard response is slot-based | The client has to correlate | Align with `SeasonResponse` |
+| Item                                       | Impact                                           | When it is meant to be addressed            |
+| ------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
+| G-1, scoring is not lock-protected         | Not observed in practice, real in the code shape | With G-3, as one change to the scoring core |
+| G-3, no idempotency key on the ledger      | A duplicate would be permanent and undetectable  | Same change                                 |
+| G-2, points can be negative                | Latent                                           | With the above                              |
+| G-5, the scoreboard response is slot-based | The client has to correlate                      | Align with `SeasonResponse`                 |
 
 ## History
 
