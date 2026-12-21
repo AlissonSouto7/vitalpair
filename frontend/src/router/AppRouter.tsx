@@ -95,6 +95,16 @@ const ProfilePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 )
+/*
+ * The box of pieces (components/fridge), registered in development only: Vite replaces
+ * import.meta.env.DEV with false in a production build, so the route and its chunk are left
+ * out of what customers download.
+ */
+const PiecesPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/features/design-catalog/PiecesPage').then((m) => ({ default: m.PiecesPage })),
+    )
+  : null
 
 /** Raiz: visitante deslogado vê a Landing; logado vai pro app. */
 function RootEntry() {
@@ -120,6 +130,7 @@ export function AppRouter() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/invite/:code" element={<InvitePage />} />
+          {PiecesPage && <Route path="/design/pieces" element={<PiecesPage />} />}
           <Route element={<ProtectedRoute />}>
             <Route path="/onboarding" element={<OnboardingPage />} />
             {/*
