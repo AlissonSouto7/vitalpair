@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -293,5 +293,53 @@ describe('GamificationPage: the weeks already played', () => {
 
     await screen.findByText(i18n.t('gamification.badges'))
     expect(screen.queryByText(i18n.t('gamification.weekHistory'))).not.toBeInTheDocument()
+  })
+})
+
+describe('GamificationPage: only the medals this person can earn', () => {
+  /**
+   * The four weight medals exclude each other by goal: the ladder rewards moving, "steady"
+   * rewards not moving. Showing all four to everybody promises medals nobody can ever get.
+   */
+  const weight = (code: string, name: string) => ({
+    code,
+    name,
+    description: name,
+    icon: null,
+    category: 'WEIGHT',
+  })
+  const LADDER = weight('WEIGHT_FIRST_KILO', 'Primeiro quilo')
+  const STEADY = weight('WEIGHT_STEADY', 'Firme no lugar')
+
+  function theServerAnswersFor(goal: string, earned: unknown[] = []) {
+    server.use(
+      http.get(path('/gamification/streaks'), () => ok([])),
+      http.get(path('/gamification/badges'), () => ok(earned)),
+      http.get(path('/gamification/badges/catalog'), () => ok([CATALOG[0], LADDER, STEADY])),
+      http.get(path('/users/me'), () => ok({ goal })),
+    )
+  }
+  const nameOf = (code: string) => i18n.t(`gamification.badge.${code}.name` as never)
+
+  it('hides the medal the goal rules out, and leaves it out of the total', async () => {
+    theServerAnswersFor('LOSE_WEIGHT')
+    renderWithProviders(<GamificationPage />)
+
+    expect(await screen.findByText(nameOf('WEIGHT_FIRST_KILO'))).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(nameOf('WEIGHT_STEADY'))).not.toBeInTheDocument())
+    // A total that still counted the hidden one would be a collection nobody can finish.
+    expect(
+      screen.getByText(i18n.t('gamification.badgeCount', { earned: 0, total: 2 })),
+    ).toBeInTheDocument()
+  })
+
+  it('never takes away a medal already earned, even after the goal changed', async () => {
+    theServerAnswersFor('LOSE_WEIGHT', [{ badge: STEADY, earnedAt: '2026-09-16T13:45:00Z' }])
+    renderWithProviders(<GamificationPage />)
+
+    expect(await screen.findByText(nameOf('WEIGHT_STEADY'))).toBeInTheDocument()
+    expect(
+      await screen.findByText(i18n.t('gamification.badgeCount', { earned: 1, total: 3 })),
+    ).toBeInTheDocument()
   })
 })

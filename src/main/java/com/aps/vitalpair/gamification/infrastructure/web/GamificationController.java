@@ -27,6 +27,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/v1/gamification")
 public class GamificationController {
 
+    /**
+     * How many closed weeks come back with the scoreboard.
+     *
+     * <p>Three months of them. Far enough back to show a run, short enough that the screen
+     * does not need paging for something nobody scrolls.
+     */
+    private static final int HISTORY_WEEKS = 12;
+
     private final GetStreaksUseCase getStreaksUseCase;
     private final GetLevelUseCase getLevelUseCase;
     private final GetCompetitionUseCase getCompetitionUseCase;
@@ -80,12 +88,13 @@ public class GamificationController {
     @Operation(
             summary = "This week's scoreboard",
             description =
-                    "Both members' points for the current week, Monday to Sunday, and the leader. A tie has no winner. Meals are worth 10 points, activities 15, every seventh consecutive day 50 more.")
+                    "Both members' points for the current week, Monday to Sunday, and the leader. A tie has no winner. Meals are worth 10 points, activities 15, every seventh consecutive day 50 more. The closed weeks come with it, most recent first, each already said from the caller's side as yours, theirs and WON/LOST/TIED.")
     @GetMapping("/competition")
     public ResponseEntity<ApiResponse<CompetitionResponse>> competition(
             @AuthenticationPrincipal AuthenticatedUser principal) {
         var score = getCompetitionUseCase.getCurrentCompetition(principal.userId());
-        return ResponseEntity.ok(ApiResponse.ok(CompetitionResponse.from(score)));
+        var history = getCompetitionUseCase.getHistory(principal.userId(), HISTORY_WEEKS);
+        return ResponseEntity.ok(ApiResponse.ok(CompetitionResponse.from(score, history)));
     }
 
     @StandardApiResponses

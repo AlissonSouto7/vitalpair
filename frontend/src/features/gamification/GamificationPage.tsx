@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next'
 import type { Badge, BadgeCategory, EarnedBadge, Streak, WeekRow } from '../../types/gamification'
 
 import { gamificationQueries } from './queries'
+import { isReachable } from './reachable'
 
+import { profileQueries } from '@/features/profile/queries'
 import { fmtShortDate } from '@/shared/format/date'
 
 /**
@@ -21,6 +23,8 @@ export function GamificationPage() {
   const earnedQuery = useQuery(gamificationQueries.earned())
   const competitionQuery = useQuery(gamificationQueries.competition())
   const catalogQuery = useQuery(gamificationQueries.catalog())
+  // Only the goal is read. While it is unknown, or if it fails, the whole catalog shows.
+  const goal = useQuery(profileQueries.profile()).data?.goal
 
   const streaks: Streak[] = streaksQuery.data ?? []
   const earned: EarnedBadge[] = earnedQuery.data ?? []
@@ -58,7 +62,9 @@ export function GamificationPage() {
     precisava caçar quais eram as verdes. O desempate por família mantém juntas as que se
     parecem.
   */
-  const ordered = [...catalog].sort((a, b) => {
+  // An earned badge always stays, even if the goal changed since: it is part of the story.
+  const visible = catalog.filter((b) => earnedAtByCode.has(b.code) || isReachable(b, goal))
+  const ordered = [...visible].sort((a, b) => {
     const mine = Number(earnedAtByCode.has(b.code)) - Number(earnedAtByCode.has(a.code))
     if (mine !== 0) return mine
     return CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category)
@@ -96,7 +102,7 @@ export function GamificationPage() {
             {t('gamification.badges')}
           </h2>
           <span className="text-xs font-extrabold text-muted">
-            {t('gamification.badgeCount', { earned: earnedAtByCode.size, total: catalog.length })}
+            {t('gamification.badgeCount', { earned: earnedAtByCode.size, total: visible.length })}
           </span>
         </div>
 
@@ -252,7 +258,7 @@ function BadgeTile({ badge, earnedAt }: { badge: Badge; earnedAt?: string }) {
   // Ter a data É ter a medalha: a API só manda `earnedAt` para as conquistadas, então uma
   // flag separada seria a mesma informação contada duas vezes, com chance de divergir.
   const unlocked = earnedAt != null
-  const Icon = CATEGORY_ICON[badge.category] ?? TrophyIcon
+  const Icon = BADGE_ICON[badge.code] ?? CATEGORY_ICON[badge.category] ?? TrophyIcon
   /*
     O catálogo chega do servidor com nome e descrição gravados em pt-BR no banco, então numa
     tela em inglês a medalha aparecia como "Primeira refeição". O `code` é estável, então a
@@ -368,12 +374,46 @@ function UsersIcon({ className }: { className?: string }) {
   )
 }
 
+/** Balança com a seta para baixo: a escada do peso em movimento, além do primeiro degrau. */
+function ScaleArrowIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className}>
+      <path d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm7 2.5-3 3h2v3h2v-3h2l-3-3zM7 14v2h10v-2H7z" />
+    </svg>
+  )
+}
+
+/** Âncora: ficou onde estava, que para quem escolheu manter o peso é a conquista. */
+function AnchorIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className}>
+      <path d="M12 2a2.5 2.5 0 00-1 4.8V9H9v2h2v6.9A6 6 0 015.1 13H7l-3-3.5L1 13h2.1A8 8 0 0012 21a8 8 0 008.9-8H23l-3-3.5L17 13h1.9A6 6 0 0113 17.9V11h2V9h-2V6.8A2.5 2.5 0 0012 2zm0 2a.5.5 0 110 1 .5.5 0 010-1z" />
+    </svg>
+  )
+}
+
 function ScaleIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className}>
       <path d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm7 3a3 3 0 00-2.8 4H7v2h10v-2h-2.2A3 3 0 0012 6zm0 2a1 1 0 110 2 1 1 0 010-2z" />
     </svg>
   )
+}
+
+/**
+ * O ícone de uma medalha específica, quando a família não basta.
+ *
+ * As quatro de PESO caíam todas no ícone da categoria, então "Primeiro quilo" e "Sete
+ * quilos" ficavam idênticos na grade e só o texto distinguia um marco do outro. O banco tem
+ * uma coluna `icon`, mas ela guarda nomes do Font Awesome ("fa-trophy"), que este produto
+ * não usa: o redesign pede ícones próprios. O `code` é estável, então o mapa é por ele,
+ * igual ao que a tela já faz para traduzir nome e descrição.
+ */
+const BADGE_ICON: Record<string, (props: { className?: string }) => ReactNode> = {
+  WEIGHT_FIRST_KILO: ScaleIcon,
+  WEIGHT_THREE_KILOS: ScaleArrowIcon,
+  WEIGHT_SEVEN_KILOS: TrophyIcon,
+  WEIGHT_STEADY: AnchorIcon,
 }
 
 const CATEGORY_ICON: Record<BadgeCategory, (props: { className?: string }) => ReactNode> = {
