@@ -8,6 +8,7 @@ import { common } from './common'
 import { dashboard } from './dashboard'
 import { errors } from './errors'
 import { feed } from './feed'
+import { fridge } from './fridge'
 import { gamification } from './gamification'
 import { header } from './header'
 import { landing } from './landing'
@@ -72,6 +73,7 @@ export const modules = {
   settings,
   pair,
   premium,
+  fridge,
 }
 
 /**

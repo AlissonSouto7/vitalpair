@@ -47,7 +47,8 @@ without it every screen past the landing page shows the "no connection" notice.
 ```
 src/
   features/<name>/    one folder per screen: page, parts, queries, helpers, tests
-  components/         building blocks shared by screens (ui/, brand/, auth/)
+  components/fridge/  the fridge pieces every new screen is built from (docs/design)
+  components/         older building blocks (ui/, brand/, auth/), until each screen moves
   shared/             api client helpers, form primitives, error handling, i18n hooks
   api/                one file per backend feature, typed against src/types
   locales/            one module per namespace, four languages side by side
@@ -73,6 +74,16 @@ public/               static files served as-is (favicon, theme bootstrap)
   breaks hot reload.
 - **The API address is a path**, `/api/v1`, never a host. An absolute default once
   shipped to a server pointing at the developer's own machine.
+
+## The fridge pieces
+
+The interface is moving to the fridge door described in [docs/design/](../docs/design/)
+([ADR 0012](../docs/adr/0012-the-fridge-as-the-visual-language.md)). Its pieces live in
+`src/components/fridge/`; `npm run dev` and open `/design/pieces` to see every one in every
+state. That route is not built into production.
+
+They bring their own stylesheet and self-hosted fonts, which load with the first piece a
+screen imports, so a screen that has not moved yet pays nothing for them.
 
 ## Tests
 

@@ -71,6 +71,7 @@ pull request, not here.
 | [0009](0009-one-edge-proxy-and-one-stack-per-environment.md)                | Deploy as one edge proxy per machine and one Compose stack per environment                       | Accepted | 2026-09-06 |
 | [0010](0010-freeze-architecture-debt-instead-of-hiding-it.md)               | Enforce architecture rules with ArchUnit and freeze pre-existing violations                      | Accepted | 2026-09-07 |
 | [0011](0011-deploy-from-the-pipeline-with-production-behind-an-approval.md) | Deploy from the pipeline; staging on a merge, production behind an approval                      | Accepted | 2026-09-11 |
+| [0012](0012-the-fridge-as-the-visual-language.md)                           | Make a couple's fridge door the visual language, built as its own set of pieces                  | Proposed | 2026-12-21 |
 
 <!--
 ADR 0001 is still written in Portuguese. It predates the English-only policy and
