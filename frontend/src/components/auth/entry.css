@@ -103,21 +103,6 @@
   margin-top: 14px;
 }
 
-.fr-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 .fr-entry-back {
   align-self: flex-start;
 }

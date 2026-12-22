@@ -69,9 +69,24 @@ test.describe('entering through the door', () => {
     await tab.locator('input[autocomplete="email"]').fill(email)
     await tab.getByLabel('Senha', { exact: true }).fill(PASSWORD)
     await tab.getByRole('button', { name: /^entrar$/i }).click()
-    await expect(tab).toHaveURL(/\/(onboarding|dashboard)/)
+    await expect(tab).toHaveURL(/\/onboarding/)
 
     expect((await pairOf(tab, email)).status).toBe('ACTIVE')
+
+    // Already in the pair, so the onboarding opens on it instead of asking who they play with,
+    // and the stake chosen there is saved to the season (the old flow threw it away).
+    await expect(tab.getByRole('heading', { level: 1, name: /você e suite/i })).toBeVisible()
+    await tab.getByRole('button', { name: /escolhe o filme do mês/i }).click()
+    await tab.getByRole('button', { name: /combinado/i }).click()
+    await expect(
+      tab.getByRole('heading', { level: 1, name: /o que você quer agora/i }),
+    ).toBeVisible()
+    const season = await tab.request.get('/api/v1/season', {
+      headers: { Authorization: `Bearer ${await tokenFor(tab, email)}` },
+    })
+    expect(((await season.json()) as { data: { stake: string } }).data.stake).toBe(
+      'Quem perder escolhe o filme do mês',
+    )
     await context.close()
   })
 
