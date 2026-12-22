@@ -1,76 +1,106 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 
 import { forgotPassword } from '@/api/auth'
-import { AuthShell } from '@/components/auth/AuthShell'
-import { FormError } from '@/shared/ui/form/FormError'
-import { TextField } from '@/shared/ui/form/TextField'
+import { EntryFoot, EntryShell } from '@/components/auth/EntryShell'
+import { LabelField } from '@/components/fridge/LabelField'
+import { Note } from '@/components/fridge/Note'
+import { PressButton } from '@/components/fridge/PressButton'
+import { Tape, TapeTitle } from '@/components/fridge/Tape'
+import { getStatus } from '@/shared/api/errors'
 
-const schema = z.object({ email: z.string().min(1).email() })
-
+const schema = z.object({ email: z.string().trim().min(1).email() })
 type ForgotForm = z.infer<typeof schema>
 
+/**
+ * Asking for a password reset link.
+ *
+ * The answer is the same whether or not the address has an account, for the same reason as
+ * registration: the screen must not tell a stranger who is registered.
+ */
 export function ForgotPasswordPage() {
   const { t } = useTranslation()
-  const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
-
+  const [error, setError] = useState<string | null>(null)
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ForgotForm>({ resolver: zodResolver(schema), mode: 'onTouched' })
+    formState: { isSubmitting },
+  } = useForm<ForgotForm>({
+    resolver: zodResolver(schema),
+    mode: 'onTouched',
+    defaultValues: { email: '' },
+  })
 
-  async function onSubmit(values: ForgotForm) {
+  async function onSubmit({ email }: ForgotForm) {
     setError(null)
     try {
-      await forgotPassword(values.email)
+      await forgotPassword(email)
       setSent(true)
-    } catch {
-      setError(t('auth.errorForgot'))
+    } catch (err) {
+      setError(getStatus(err) === 429 ? t('auth.throttled') : t('auth.errorGeneric'))
     }
   }
 
+  const submit = (e?: React.BaseSyntheticEvent) => void handleSubmit(onSubmit)(e)
+
   return (
-    <AuthShell>
-      <h1 className="mb-1.5 font-display text-[28px] font-semibold tracking-tight text-ink">
-        {t('auth.forgotPassword')}
-      </h1>
-      <p className="mb-6 text-sm font-semibold text-muted">{t('auth.forgotTagline')}</p>
-
-      {sent ? (
-        <p className="rounded-xl bg-success-soft px-4 py-3 text-sm font-semibold text-success-ink">
-          {t('auth.forgotSent')}
-        </p>
-      ) : (
-        <form
-          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-          className="space-y-4"
-          noValidate
-        >
-          <TextField
-            label={t('auth.email')}
-            type="email"
-            autoComplete="email"
-            error={errors.email && t('auth.invalidEmail')}
-            {...register('email')}
-          />
-          <FormError message={error} />
-          <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-            {isSubmitting ? t('auth.sending') : t('auth.forgotCta')}
-          </button>
-        </form>
-      )}
-
-      <p className="mt-5 text-center text-sm font-semibold text-muted">
-        <Link to="/login" className="font-extrabold text-brand-ink hover:underline">
-          {t('auth.backToLogin')}
-        </Link>
-      </p>
-    </AuthShell>
+    <EntryShell>
+      <Link to="/login" className="fr-link fr-entry-back">
+        {t('auth.backToLogin')}
+      </Link>
+      <TapeTitle>
+        <Tape>{t('auth.forgotTitle')}</Tape>
+      </TapeTitle>
+      <form className="fr-entry-fields" noValidate onSubmit={submit}>
+        <p className="fr-entry-lead">{t('auth.forgotText')}</p>
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <LabelField
+              {...field}
+              keepCase
+              type="email"
+              inputMode="email"
+              label={t('auth.email')}
+              autoComplete="email"
+              spellCheck={false}
+              error={fieldState.error && t('auth.invalidEmail')}
+            />
+          )}
+        />
+        {sent && (
+          <div className="fr-entry-pop">
+            <Note tilt={-1}>
+              <p role="status">{t('auth.forgotSent')}</p>
+            </Note>
+          </div>
+        )}
+        {error && (
+          <Note tilt={1}>
+            <p role="alert">{error}</p>
+          </Note>
+        )}
+        <EntryFoot>
+          {sent ? (
+            <>
+              <PressButton disabled>{t('auth.forgotSentButton')}</PressButton>
+              <button type="button" className="fr-link" onClick={() => submit()}>
+                {t('auth.resend')}
+              </button>
+            </>
+          ) : (
+            <PressButton type="submit" disabled={isSubmitting}>
+              {isSubmitting ? t('auth.sending') : t('auth.forgotSend')}
+            </PressButton>
+          )}
+        </EntryFoot>
+      </form>
+    </EntryShell>
   )
 }

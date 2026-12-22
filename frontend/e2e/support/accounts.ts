@@ -78,14 +78,14 @@ export async function withPortugueseUi(page: Page) {
 /**
  * The three fields of the sign-up form.
  *
- * O e-mail é procurado por `autocomplete`, e não pelo rótulo: o rótulo é copy, e uma
- * correção de texto derrubou a suíte inteira uma vez ("Email" virou "E-mail", que é a
- * grafia certa em português). O atributo é semântico, o navegador depende dele para o
+ * Nome e e-mail são procurados por `autocomplete`, e não pelo rótulo: o rótulo é copy, e uma
+ * correção de texto derrubou a suíte inteira duas vezes ("Email" virou "E-mail"; "Como te
+ * chamam?" virou "Nome"). O atributo é semântico, o navegador depende dele para o
  * preenchimento automático, e por isso não muda quando a redação muda.
  */
 function registerFields(page: Page) {
   return {
-    name: page.getByRole('textbox', { name: 'Como te chamam?' }),
+    name: page.locator('input[autocomplete="name"]'),
     email: page.locator('input[autocomplete="email"]'),
     password: page.getByLabel('Senha', { exact: true }),
     submit: page.getByRole('button', { name: /criar conta/i }),
@@ -117,7 +117,7 @@ export async function registerThroughTheUi(
   // Registration no longer signs anyone in: it answers the same way for a new address and
   // for one that already has an account, and the link in the e-mail is what activates it.
   // The screen that follows is the same either way.
-  await expect(page.getByRole('heading', { name: /confere seu e-mail/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /olha o seu e-mail/i })).toBeVisible()
 
   await activateThroughTheEmail(page, email)
   await loginThroughTheUi(page, email, PASSWORD)
@@ -195,7 +195,9 @@ export async function activateThroughTheEmail(page: Page, email: string) {
 
   // The page calls the API on load; without waiting for its answer the next step signs in
   // against an account that is still unconfirmed, and the sign-in is refused.
-  await expect(page.getByText(/e-mail confirmado/i)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: /conta ativada/i })).toBeVisible({
+    timeout: 15_000,
+  })
 }
 
 /** Signs in through the form. Does not wait: use signIn when the test needs to be inside. */
