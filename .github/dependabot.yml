@@ -145,5 +145,9 @@ updates:
       # every pull request (ci.yml), so a bump here is exercised before it is merged.
       - dependency-name: eclipse-temurin
         update-types: [version-update:semver-major]
+      # The build image's tag carries the JDK in its suffix (3.9-eclipse-temurin-17), and
+      # Dependabot versions it by the Maven part alone: 3.9 to 3.10.2 reads as a minor while
+      # the suffix jumps to JDK 27, so a semver-major rule lets it through. Closed as #164.
+      # The tag floats on 3.9 patches by itself, so ignoring the image entirely loses nothing;
+      # it moves with Java.
       - dependency-name: maven
-        update-types: [version-update:semver-major]
