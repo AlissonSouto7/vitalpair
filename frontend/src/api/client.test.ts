@@ -1,3 +1,5 @@
+/// <reference types="node" />
+// Reads files from disk. Node's types stay out of tsconfig.app.json so app code cannot use them.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
