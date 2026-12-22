@@ -124,14 +124,20 @@ its own database and its own certificate.
 
 ## Running it locally
 
-Requires JDK 17, Node 22 or newer, and Docker.
+Requires JDK 17, Node 22 (`.nvmrc`) and Docker.
 
 ```bash
-cp .env.example .env                                        # then fill in the values
 docker compose up -d                                        # Postgres 16, Redis 7, Mailpit
 SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw spring-boot:run  # API on http://localhost:8081
 cd frontend && npm ci && npm run dev                        # app on http://localhost:5173
 ```
+
+The backend starts with no configuration. The dev profile generates a JWT secret for each run,
+so sessions end when it restarts; no e-mail is sent; AI features answer 503 until
+`ANTHROPIC_API_KEY` is set. Spring does not read `.env`: a variable reaches the backend from
+the shell or the IDE's run configuration. `.env` (copied from `.env.example`) is read by
+`docker compose` only, where `VITALPAIR_DB_PORT`, `VITALPAIR_REDIS_PORT`, `VITALPAIR_SMTP_PORT`
+and `VITALPAIR_MAILPIT_UI_PORT` move the services off ports that are already taken.
 
 The frontend calls `/api` on its own origin and Vite proxies it to the backend,
 which is what the `SameSite=Strict` refresh cookie needs.
@@ -142,25 +148,30 @@ which is what the `SameSite=Strict` refresh cookie needs.
 | http://localhost:8081/swagger-ui/index.html | Interactive API documentation, one section per feature. Log in there, copy the `accessToken`, click **Authorize**. Disabled in production |
 | http://localhost:9090/actuator/health       | Health, on a management port that production never publishes                                                                              |
 | http://localhost:9090/actuator/prometheus   | Metrics: JVM, HTTP, circuit breakers, AI calls by kind and outcome                                                                        |
-| http://localhost:8025                       | Mailpit, the inbox for the e-mails the app "sent"                                                                                         |
+| http://localhost:8025                       | Mailpit, the inbox for the e-mails the app sends when mail is on                                                                          |
 
-With `MAIL_ENABLED=false` (the development default) verification and reset
-e-mails go to Mailpit instead of the internet. AI features answer 503 until
-`ANTHROPIC_API_KEY` is set.
+With `MAIL_ENABLED` unset (the default) nothing is sent and the reset and verification links
+are not written anywhere: the log names the masked address only, so nobody reading it can take
+over an account. To receive those e-mails in Mailpit, start the backend with:
+
+```bash
+MAIL_ENABLED=true SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=1025 \
+  SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw spring-boot:run
+```
 
 ## Tests
 
-| Command                      | What runs                                                                                                                                          | Needs               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `./mvnw test`                | 174 unit tests                                                                                                                                     | nothing             |
-| `./mvnw verify`              | everything: unit, 173 integration tests against real Postgres, Redis and SMTP in containers, formatting, style, architecture rules, coverage floor | Docker              |
-| `cd frontend && npm test`    | 194 frontend tests, including translation parity across the four languages                                                                         | nothing             |
-| `cd frontend && npm run e2e` | 18 browser tests in a real Chromium against the production build                                                                                   | the backend running |
+| Command                      | What runs                                                                                                                                      | Needs               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `./mvnw test`                | The backend unit tests                                                                                                                         | nothing             |
+| `./mvnw verify`              | Everything: unit, integration tests against real Postgres, Redis and SMTP in containers, formatting, style, architecture rules, coverage floor | Docker              |
+| `cd frontend && npm test`    | The frontend unit and component tests, including translation parity across the four languages                                                  | nothing             |
+| `cd frontend && npm run e2e` | The browser tests, in a real Chromium against the production build                                                                             | the backend running |
 
-Measured on 2026-09-12: line coverage 90.66%, branch coverage 69.17%, with a
-build floor of 88 / 65 that only moves up. A test is added only once it has been
-shown to fail against deliberately broken code, so a green suite means the tests
-are load-bearing.
+Each command prints its own totals; this file does not repeat them, because a count copied
+into a document is wrong a month later. The coverage floor is in `pom.xml` and only moves up.
+A test is added only once it has been shown to fail against deliberately broken code, so a
+green suite means the tests are load-bearing.
 
 External APIs are never called in tests. Anthropic and Open Food Facts are
 replayed by WireMock from responses captured from the real services, so a
@@ -188,6 +199,7 @@ findings per feature, fixed and open, are in [docs/features/](docs/features/).
 | [docs/adr/](docs/adr/)                       | Architecture decision records                                                         |
 | [docs/ENGINEERING.md](docs/ENGINEERING.md)   | Engineering rules and the definition of done                                          |
 | [CONTRIBUTING.md](CONTRIBUTING.md)           | Branching, commits, pull requests, migrations, i18n                                   |
+| [AGENTS.md](AGENTS.md)                       | Rules for AI agents, with the skills in `.claude/skills/`                             |
 | [SECURITY.md](SECURITY.md)                   | How to report a vulnerability                                                         |
 | [deploy/README.md](deploy/README.md)         | Running it on a server: TLS, backups, deploy with rollback                            |
 | [docs/design/](docs/design/)                 | Mockups, the colour law, voice and tone                                               |

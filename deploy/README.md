@@ -143,6 +143,11 @@ takes over the account.
 
 ## Deploying a new version
 
+The CD workflow (`.github/workflows/cd.yml`) runs this for staging on every merge into
+`main`, and for production on a release tag once the owner approves it
+([ADR 0011](../docs/adr/0011-deploy-from-the-pipeline-with-production-behind-an-approval.md)).
+By hand, on the server:
+
 ```bash
 deploy/scripts/deploy.sh staging <backend image> <frontend image>
 ```
@@ -276,12 +281,10 @@ frontend as `nginx`.
 
 ## Known gaps
 
-- **Not yet run on a real server.** Everything here was exercised on a
-  development machine with a self-signed certificate, most recently on
-  2026-09-10: containers healthy, routing for two sites, headers, the extras
-  behind basic auth, backup, restore, a deliberately broken deploy rolling back
-  on its own and a manual rollback. What a real domain adds, and what is
-  therefore unverified, is the certificate issue and its renewal.
+- **Production has not run yet.** Staging runs on a real server with a Let's Encrypt
+  certificate and is deployed by the pipeline. Whether the first automatic certificate
+  renewal went through is tracked in
+  [docs/features/deployment.md](../docs/features/deployment.md).
 - **The two application stacks were not run side by side.** The production site
   was rendered and probed with its stack absent (502 on the application, 404 on
   the extras), which proves the edge tolerates it; running both stacks needs more
@@ -296,5 +299,3 @@ frontend as `nginx`.
   a lost machine.
 - **Grafana's live updates fall back to polling** through the proxy, which does
   not forward the WebSocket upgrade. Dashboards still refresh on their interval.
-- **Deploys are manual.** An earlier pass turns `deploy.sh` into a pipeline and makes CI
-  publish the images it already builds.

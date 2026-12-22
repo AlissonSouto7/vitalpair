@@ -45,8 +45,11 @@ Thumbs.db
 .env
 .env.*
 !.env.example
-# Local AI session context (notes, worklog, local settings). Never versioned.
-.claude/
+# Agent rules and skills in .claude/ are versioned (see AGENTS.md). The session notes hold
+# open security findings, pricing and the session log, and the local settings hold one
+# machine's permissions; neither belongs to the team.
+.claude/notes/
+.claude/settings.local.json
 # Phase plans rendered for the owner; the editable source lives in .claude/notes.
 docs/planos/
 # Logs
@@ -66,9 +69,6 @@ deploy/env/.deployed-*
 deploy/env/.previous-*
 # Basic-auth credentials for the staging extras, written by deploy/scripts/htpasswd.sh.
 deploy/env/htpasswd
-
-# Local AI session pointer; the rules it points to are versioned in docs/ENGINEERING.md.
-CLAUDE.md
 
 # Manual QA sweeps: a snapshot of what a person saw on a given day, with screenshots of real
 # accounts and their data. Useful while the findings are being worked through and misleading

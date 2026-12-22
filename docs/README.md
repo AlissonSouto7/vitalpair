@@ -4,7 +4,8 @@ Where each kind of writing lives, so a question has one place to be answered and
 a document has one place to go.
 
 Code comments explain the line in front of you; these explain the decisions and
-the shape around it. The product pitch is in the [README](../README.md).
+the shape around it. The product pitch is in the [README](../README.md). Rules for
+AI agents are in [AGENTS.md](../AGENTS.md), with one per folder that needs its own.
 
 ## Versioned, and part of the review
 
