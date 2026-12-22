@@ -13,43 +13,12 @@ contribution is licensed under the same terms.
 
 ## Local setup
 
-You need JDK 17, Node, and Docker. Docker is not optional: the local database
-runs in it and the integration tests use Testcontainers.
+Follow [Running it locally](README.md#running-it-locally) in the README; the commands and
+addresses are kept there only. You need JDK 17, Node 22 (`.nvmrc`) and Docker, which is not
+optional: the local database runs in it and the integration tests use Testcontainers.
 
-```bash
-git clone <repository-url>
-cd vitalpair
-
-cp .env.example .env
-```
-
-Fill in `.env`. At a minimum set `JWT_SECRET` to a random value of at least 32
-characters:
-
-```bash
-openssl rand -base64 48
-```
-
-`ANTHROPIC_API_KEY` is only needed if you are working on meal photo analysis or
-plan generation. `GOOGLE_CLIENT_ID` is only needed for Google sign-in.
-
-Then:
-
-```bash
-docker compose up -d                    # Postgres and Redis
-
-./mvnw spring-boot:run                  # backend on http://localhost:8080
-
-cd frontend
-npm ci
-npm run dev                             # frontend on http://localhost:5173
-```
-
-API documentation is served at http://localhost:8080/swagger-ui.html while the
-application is running.
-
-With the default `MAIL_ENABLED=false`, password reset and email verification
-emails are not sent. The link is written to the application log instead.
+`npm ci` at the repository root installs the git hooks that format staged files and check
+commit messages.
 
 ## Branching model
 

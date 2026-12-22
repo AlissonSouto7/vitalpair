@@ -72,7 +72,7 @@ to remember: `HexagonalArchitectureTest` fails the build on a violation.
 | A feature never imports another's `infrastructure` or `application.service` | Otherwise every feature eventually depends on every other and none can be changed alone                                                                    |
 | `@RestController` only in `..infrastructure.web..`                          | A controller elsewhere means the layering has quietly stopped being true                                                                                   |
 | `@Entity` only in `..infrastructure.persistence..`                          | Same                                                                                                                                                       |
-| No cycles between features                                                  | Frozen at six pre-existing ones; the build fails on a seventh                                                                                              |
+| No cycles between features                                                  | Frozen at the ones that existed when the rule was added, listed in `src/test/resources/archunit_store`; a new one fails the build                          |
 
 ### Cross-feature communication
 
