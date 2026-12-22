@@ -154,43 +154,15 @@ Migrations:
 
 ## 7. How to run
 
-Requires JDK 17, Node, and Docker (Testcontainers and the local database need
-it).
+Setup, addresses and the e-mail switch are in the README, under
+[Running it locally](../README.md#running-it-locally); they are written there only. Two rules
+about tests belong here:
 
-```bash
-cp .env.example .env          # then fill in the values
-
-docker compose up -d          # Postgres, Redis and Mailpit
-
-./mvnw spring-boot:run        # backend on :8081 (dev profile)
-
-cd frontend && npm ci && npm run dev   # frontend on :5173
-```
-
-Tests:
-
-```bash
-./mvnw test                   # unit tests only
-./mvnw verify                 # full build, including integration tests
-cd frontend && npm run build  # type check and production build
-```
-
-`verify` is the one that counts. Measured on 2026-10-13: `test` runs 354 unit
-tests and `verify` adds 207 more across 30 integration tests, each booting the
-application against Postgres, Redis and Mailpit in Testcontainers. Calling a
-change green on `test` alone leaves more than a third of the suite unrun, and
-that is how CI has rejected work that passed locally.
-
-Run the frontend suite on an otherwise idle machine. Several of its tests rely
-on `waitFor`, whose default allowance is one second, and the slowest take over
-900 ms with nothing competing for the CPU; running them alongside `./mvnw
-verify` fails four of them for lack of time rather than for any defect.
-
-With `MAIL_ENABLED=false` (the default in development) no e-mail leaves the
-machine and the reset and verification links are not written anywhere. To
-exercise those flows locally, set `MAIL_ENABLED=true` with
-`SPRING_MAIL_HOST=localhost` and `SPRING_MAIL_PORT=1025`, and read the messages
-in Mailpit at `http://localhost:8025`.
+- **`./mvnw verify` is the one that counts.** `./mvnw test` runs the unit tests only and
+  leaves every integration test unrun, and that is how CI has rejected work that passed
+  locally.
+- **Run the frontend suite on an otherwise idle machine.** Next to `./mvnw verify` or a
+  build, tests that wait on the screen fail for lack of time rather than for any defect.
 
 ## 8. Security checklist
 
@@ -244,6 +216,7 @@ A change is done when all of these are true:
 | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | [README.md](../README.md)                   | What the project is, how to run it                                                          |
 | [CONTRIBUTING.md](../CONTRIBUTING.md)       | Branching, commits, pull requests, migrations, i18n                                         |
+| [AGENTS.md](../AGENTS.md)                   | Rules for AI agents: what needs the owner, commands that count, known traps                 |
 | [SECURITY.md](../SECURITY.md)               | How to report a vulnerability, known open issues                                            |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Community standards                                                                         |
 | [docs/adr/](adr/)                           | Architecture decision records, one per decision                                             |

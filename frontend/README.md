@@ -87,11 +87,11 @@ screen imports, so a screen that has not moved yet pays nothing for them.
 
 ## Tests
 
-194 unit and component tests (`npm run test`) and 18 browser tests
-(`npm run e2e`), counted on 2026-09-12; the numbers in
-[docs/features/frontend-foundation.md](../docs/features/frontend-foundation.md)
-are the ones kept up to date. The browser tests need the backend, Postgres and
-Redis running; CI starts all three.
+`npm run test` runs the unit and component tests, alone on the machine (see
+[AGENTS.md](AGENTS.md)); `npm run e2e` runs the browser tests, which need the backend,
+Postgres and Redis running, as CI starts them. Each prints its own totals. What they cover is in
+[docs/features/frontend-foundation.md](../docs/features/frontend-foundation.md) and
+[docs/features/browser-tests.md](../docs/features/browser-tests.md).
 
 ## Before a pull request
 
