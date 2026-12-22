@@ -15,8 +15,9 @@ add the rules for those folders.
 ## Only on the owner's explicit instruction, given for that action
 
 Commit, push, open or merge a pull request, tag, trigger a deploy or a workflow, close or
-comment on issues and pull requests, change repository settings. An instruction covers the
-action it names, once. No commit, pull request or comment credits an AI.
+comment on issues and pull requests, change repository settings. An instruction covers what it
+names, for as long as it says: one push, or local commits for the whole session. No commit,
+pull request or comment credits an AI.
 
 ## Commands that count
 
