@@ -31,7 +31,7 @@ describe('InvitePage', () => {
   })
 
   it('says who sent the invite before anything else', async () => {
-    // O convite precisa deixar claro quem chamou: o título e a assinatura do bilhete.
+    // The invite has to make clear who sent it: the title and the note's signature.
     server.use(preview())
     open()
 
@@ -70,7 +70,8 @@ describe('InvitePage', () => {
   })
 
   it('tells a person sent back from sign-in that joining did not go through', async () => {
-    // afterSignIn manda para cá com ?failed=1 em vez de deixar a pessoa sozinha no painel.
+    // afterSignIn sends people here with ?failed=1 instead of leaving them alone on the
+    // dashboard.
     useAuthStore.setState({ accessToken: 'token' })
     server.use(preview())
     open('/invite/K7Q29FMX?failed=1')

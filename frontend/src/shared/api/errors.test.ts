@@ -105,7 +105,7 @@ describe('getStatus', () => {
 
 describe('getRetryAfterSeconds', () => {
   it('reads how long the rate limiter asked to wait', () => {
-    // O RateLimitFilter manda Retry-After em segundos junto com o 429.
+    // RateLimitFilter sends Retry-After, in seconds, with the 429.
     const error = apiError(429, { success: false })
     error.response!.headers = new AxiosHeaders({ 'Retry-After': '42' })
 

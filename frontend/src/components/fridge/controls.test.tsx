@@ -68,16 +68,16 @@ describe('HangTag', () => {
   })
 
   it('reads its small line as part of its name', () => {
-    // "Já tenho conta / entrar": a linha pequena diz o que acontece, e quem usa leitor de tela
-    // precisa ouvir as duas partes, senão sobram dois botões que só dizem o estado da pessoa.
+    // "Já tenho conta / entrar": the small line says what happens, and a screen reader has to
+    // read both parts, or two buttons are left that only describe the person.
     renderWithProviders(<HangTag hint="entrar">Já tenho conta</HangTag>)
 
     expect(screen.getByRole('button', { name: 'Já tenho conta entrar' })).toBeInTheDocument()
   })
 
   it('becomes a link when it opens another screen', () => {
-    // Abrir outra tela é navegar: um link de verdade abre em outra aba com o botão do meio e
-    // aparece na lista de links do leitor de tela.
+    // Opening another screen is navigation: a real link opens in a new tab with the middle
+    // button and shows up in a screen reader's list of links.
     renderWithProviders(
       <HangTag to="/login" hint="entrar">
         Já tenho conta
@@ -104,8 +104,8 @@ describe('LabelField', () => {
   })
 
   it('keeps what was typed as typed when asked to', () => {
-    // E-mail e senha não podem aparecer em maiúsculas: a pessoa confere o que digitou olhando
-    // para o campo, e "VOCE@EMAIL.COM" esconde um erro de digitação.
+    // E-mail and password must not show in capitals: people check what they typed by looking
+    // at the field, and "VOCE@EMAIL.COM" hides a typo.
     renderWithProviders(<LabelField label="E-mail" keepCase onChange={() => undefined} />)
 
     expect(screen.getByRole('textbox', { name: 'E-mail' }).closest('.fr-field')).toHaveClass(
@@ -124,8 +124,8 @@ describe('LabelField', () => {
   })
 
   it('passes on a value the browser filled in without telling anyone', () => {
-    // O Chrome, ao preencher pela lista de sugestões, escreve o valor sem disparar `input`. O
-    // sinal que sobra é a animação do :-webkit-autofill (vp-autofilled, em index.css).
+    // Chrome, filling from its suggestion list, writes the value without firing `input`. The
+    // signal left is the :-webkit-autofill animation (vp-autofilled, in index.css).
     const onChange = vi.fn()
     renderWithProviders(<LabelField label="E-mail" onChange={onChange} />)
     const field = screen.getByRole('textbox', { name: 'E-mail' })

@@ -91,8 +91,8 @@ describe('GoogleLoginButton', () => {
   })
 
   it('stops waiting for the Google script once the screen is gone', () => {
-    // A espera tentava de novo a cada 100 ms por 4 segundos, mesmo depois de a pessoa sair
-    // da tela. Nada pode ficar agendado depois da desmontagem.
+    // The wait retried every 100 ms for 4 seconds, even after the person had left the
+    // screen. Nothing may stay scheduled after unmounting.
     vi.useFakeTimers()
     delete window.google
     const { unmount } = renderWithProviders(<GoogleLoginButton />)

@@ -82,7 +82,8 @@ describe('LoginPage', () => {
 
   describe('when signing in fails', () => {
     it('offers the activation link again to an address that was never activated', async () => {
-      // 403: a senha está certa, falta ativar. Mandar a pessoa trocar a senha seria errado.
+      // 403: the password is right, the address is not activated. Sending the person to
+      // reset a working password would be wrong.
       server.use(http.post(path('/auth/login'), () => fail(403, 'E-mail não confirmado')))
       const resend = recording('post', '/auth/resend-verification')
       server.use(resend.handler)
@@ -149,8 +150,8 @@ describe('LoginPage', () => {
     })
 
     it('uses the code kept at registration, for the address that registered', async () => {
-      // O caminho do link de ativação: a pessoa volta sem ?invite=, e o código guardado no
-      // cadastro é o que a coloca na dupla.
+      // The activation-link path: the person comes back without ?invite=, and the code kept
+      // at registration is what puts them in the pair.
       savePendingInvite('K7Q29FMX', 'voce@email.com')
       const join = recording('post', '/pair/join/K7Q29FMX', () => ok({ id: 'p1' }))
       server.use(

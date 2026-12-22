@@ -73,9 +73,8 @@ describe('a 401 from the API', () => {
   it.each(['/auth/reset-password', '/auth/verify-email'])(
     'reads a 401 from %s as a spent link, not as an expired session',
     async (route) => {
-      // Esses dois respondem 401 para um token de link vencido ou já usado. Renovar a sessão
-      // ali não tem sentido, e para quem estava logado a renovação ainda apagava a sessão
-      // quando falhava.
+      // Both answer 401 for a link that expired or was already used. Renewing the session
+      // there makes no sense, and for a signed-in person a failed renewal also cleared it.
       const refreshCalls = vi.fn()
       server.use(
         http.post(`*${route}`, () =>

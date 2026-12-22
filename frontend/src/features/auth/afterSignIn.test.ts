@@ -27,7 +27,7 @@ describe('joinInviteAfterSignIn', () => {
   })
 
   it('sends the person back to the invite when joining fails, instead of hiding it', async () => {
-    // Antes: `.catch(() => undefined)` e direto para o painel, sozinho, sem aviso.
+    // Before: `.catch(() => undefined)` and straight to the dashboard, alone, with no word.
     const join = recording('post', '/pair/join/K7Q29FMX', () => fail(409, 'Dupla completa'))
     const refresh = recording('post', '/auth/refresh', () => ok(TOKEN))
     server.use(join.handler, refresh.handler)

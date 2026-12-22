@@ -37,7 +37,8 @@ describe('VerifyEmailPage', () => {
   })
 
   it('leads to sign-in, because activating opens no session', async () => {
-    // O botão levava ao /dashboard, que sem sessão devolvia a pessoa ao login sem explicar.
+    // The button went to /dashboard, which without a session bounced the person to the
+    // login screen without saying why.
     server.use(http.post(path('/auth/verify-email'), () => ok(null)))
     const { user } = openWith('um-token-do-email')
 
