@@ -188,6 +188,7 @@ findings per feature, fixed and open, are in [docs/features/](docs/features/).
 | [docs/adr/](docs/adr/)                       | Architecture decision records                                                         |
 | [docs/ENGINEERING.md](docs/ENGINEERING.md)   | Engineering rules and the definition of done                                          |
 | [CONTRIBUTING.md](CONTRIBUTING.md)           | Branching, commits, pull requests, migrations, i18n                                   |
+| [AGENTS.md](AGENTS.md)                       | Rules for AI agents, with the skills in `.claude/skills/`                             |
 | [SECURITY.md](SECURITY.md)                   | How to report a vulnerability                                                         |
 | [deploy/README.md](deploy/README.md)         | Running it on a server: TLS, backups, deploy with rollback                            |
 | [docs/design/](docs/design/)                 | Mockups, the colour law, voice and tone                                               |

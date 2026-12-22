@@ -72,6 +72,7 @@ pull request, not here.
 | [0010](0010-freeze-architecture-debt-instead-of-hiding-it.md)               | Enforce architecture rules with ArchUnit and freeze pre-existing violations                      | Accepted | 2026-09-07 |
 | [0011](0011-deploy-from-the-pipeline-with-production-behind-an-approval.md) | Deploy from the pipeline; staging on a merge, production behind an approval                      | Accepted | 2026-09-11 |
 | [0012](0012-the-fridge-as-the-visual-language.md)                           | Make a couple's fridge door the visual language, built as its own set of pieces                  | Proposed | 2026-12-21 |
+| [0013](0013-version-the-agent-rules-and-keep-session-notes-private.md)      | Version the agent rules and skills; keep session notes private                                   | Proposed | 2026-12-22 |
 
 <!--
 ADR 0001 is still written in Portuguese. It predates the English-only policy and

@@ -244,6 +244,7 @@ A change is done when all of these are true:
 | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | [README.md](../README.md)                   | What the project is, how to run it                                                          |
 | [CONTRIBUTING.md](../CONTRIBUTING.md)       | Branching, commits, pull requests, migrations, i18n                                         |
+| [AGENTS.md](../AGENTS.md)                   | Rules for AI agents: what needs the owner, commands that count, known traps                 |
 | [SECURITY.md](../SECURITY.md)               | How to report a vulnerability, known open issues                                            |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Community standards                                                                         |
 | [docs/adr/](adr/)                           | Architecture decision records, one per decision                                             |
