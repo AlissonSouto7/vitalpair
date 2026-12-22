@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GoogleLoginButton } from './GoogleLoginButton'
 
 import * as auth from '@/api/auth'
+import * as pair from '@/api/pair'
 import i18n from '@/i18n'
 import { renderWithProviders } from '@/test/render'
 
@@ -69,5 +70,38 @@ describe('GoogleLoginButton', () => {
 
     expect(initialize).toHaveBeenCalledTimes(1)
     expect(renderButton).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts the invite the person came with', async () => {
+    /*
+      O Google ignorava o convite: o callback ia direto para o painel. Quem clicava em
+      "Aceitar com o Google" entrava sozinho, e o convite ficava esperando para sempre.
+    */
+    vi.spyOn(auth, 'googleLogin').mockResolvedValue({ accessToken: 'a', userId: 'u1' } as never)
+    const join = vi.spyOn(pair, 'joinPair').mockResolvedValue({} as never)
+    vi.spyOn(auth, 'refreshSession').mockResolvedValue()
+
+    renderWithProviders(<GoogleLoginButton invite="K7Q29FMX" />)
+    await waitFor(() => expect(callback).not.toBeNull())
+    act(() => {
+      callback?.({ credential: 'tok' })
+    })
+
+    await waitFor(() => expect(join).toHaveBeenCalledWith('K7Q29FMX'))
+  })
+
+  it('stops waiting for the Google script once the screen is gone', () => {
+    // The wait retried every 100 ms for 4 seconds, even after the person had left the
+    // screen. Nothing may stay scheduled after unmounting.
+    vi.useFakeTimers()
+    delete window.google
+    const { unmount } = renderWithProviders(<GoogleLoginButton />)
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+
+    unmount()
+    const pending = vi.getTimerCount()
+    vi.useRealTimers()
+
+    expect(pending).toBe(0)
   })
 })

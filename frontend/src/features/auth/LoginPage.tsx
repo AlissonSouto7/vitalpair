@@ -1,129 +1,190 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { joinPair } from '@/api/pair'
-import { AuthShell } from '@/components/auth/AuthShell'
-import { GoogleLoginButton } from '@/components/GoogleLoginButton'
-import { useAuth } from '@/hooks/useAuth'
-import { getApiErrorMessage } from '@/shared/api/errors'
-import { FormError } from '@/shared/ui/form/FormError'
-import { TextField } from '@/shared/ui/form/TextField'
+import { joinInviteAfterSignIn } from './afterSignIn'
+import { clock, useInviterName, useSecondsLeft } from './entryHooks'
 
-/**
- * The shape the form guarantees before anything is sent.
- *
- * The browser's own `required` and `type="email"` are a convenience, not a guard: they are
- * bypassed trivially and their messages are the browser's, in the browser's language,
- * which on a Portuguese page in an English browser reads as a bug. The backend validates
- * regardless; this is about telling the person what is wrong before a round trip.
- */
+import { resendVerification } from '@/api/auth'
+import { AcceptingInvite, EntryFoot, EntryShell, EntrySwitch } from '@/components/auth/EntryShell'
+import { LabelField } from '@/components/fridge/LabelField'
+import { Note } from '@/components/fridge/Note'
+import { PressButton } from '@/components/fridge/PressButton'
+import { Sticker } from '@/components/fridge/Sticker'
+import { Tape, TapeTitle } from '@/components/fridge/Tape'
+import { takePendingInvite } from '@/features/pair/pendingInvite'
+import { useAuth } from '@/hooks/useAuth'
+import { getApiErrorMessage, getRetryAfterSeconds, getStatus } from '@/shared/api/errors'
+
 const schema = z.object({
-  email: z.string().min(1).email(),
+  email: z.string().trim().min(1).email(),
   password: z.string().min(1),
 })
 
 type LoginForm = z.infer<typeof schema>
 
+/** What went wrong on the last attempt, each with its own note. */
+type Problem =
+  | { kind: 'unverified'; email: string }
+  | { kind: 'throttled'; until: number }
+  | { kind: 'message'; text: string }
+
+/**
+ * Signing in with e-mail and password.
+ *
+ * Three failures get their own answer instead of one generic line: a wrong password, an
+ * address that was never activated (403, with the link one tap away), and too many attempts
+ * (429, with the wait the server asked for counted down on the button).
+ *
+ * The invite comes from `?invite=` (the invite door) or, after activating a new account, from
+ * the code kept at registration for this address.
+ */
 export function LoginPage() {
   const { t } = useTranslation()
-  const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useAuth()
   const [params] = useSearchParams()
-  const invite = params.get('invite')
-  const [error, setError] = useState<string | null>(null)
+  const invite = params.get('invite')?.trim().toUpperCase() || null
+  const inviter = useInviterName(invite)
+  const [problem, setProblem] = useState<Problem | null>(null)
+  const waiting = useSecondsLeft(problem?.kind === 'throttled' ? problem.until : null)
+
+  // The address typed on the "Olha o seu e-mail" screen, so it is not typed twice.
+  const arrivedWith = (location.state as { email?: string } | null)?.email ?? ''
 
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<LoginForm>({
     resolver: zodResolver(schema),
-    // Validate when the field loses focus rather than on every keystroke: telling someone
-    // their e-mail is invalid while they are still typing the first letter is noise.
     mode: 'onTouched',
+    defaultValues: { email: arrivedWith, password: '' },
   })
 
   async function onSubmit(values: LoginForm) {
-    setError(null)
+    setProblem(null)
     try {
       await login(values)
-      if (invite) {
-        await joinPair(invite.trim().toUpperCase()).catch(() => undefined)
-      }
-      void navigate('/dashboard')
     } catch (err) {
-      setError(getApiErrorMessage(err, t('auth.errorLogin')))
+      const status = getStatus(err)
+      if (status === 403) setProblem({ kind: 'unverified', email: values.email })
+      else if (status === 429) {
+        const seconds = getRetryAfterSeconds(err) ?? 60
+        setProblem({ kind: 'throttled', until: Date.now() + seconds * 1000 })
+      } else if (status === 401) setProblem({ kind: 'message', text: t('auth.errorLogin') })
+      else setProblem({ kind: 'message', text: getApiErrorMessage(err, t('auth.errorGeneric')) })
+      return
+    }
+    const code = invite ?? takePendingInvite(values.email)
+    void navigate(await joinInviteAfterSignIn(code))
+  }
+
+  async function resend(email: string) {
+    try {
+      await resendVerification(email)
+      toast(t('auth.resent'))
+    } catch (err) {
+      toast.error(getStatus(err) === 429 ? t('auth.throttled') : t('auth.errorGeneric'))
     }
   }
 
+  const withInvite = invite ? `?invite=${encodeURIComponent(invite)}` : ''
+  const blocked = problem?.kind === 'throttled' && waiting > 0
+
   return (
-    <AuthShell>
-      <h1 className="mb-1.5 font-display text-[28px] font-semibold tracking-tight text-ink">
-        {t('auth.loginTitle')}
-      </h1>
-      <p className="mb-6 text-sm font-semibold text-muted">{t('auth.loginSubtitle')}</p>
-
-      {invite && (
-        <p className="mb-4 rounded-xl bg-rival-soft px-4 py-2.5 text-sm font-bold text-rival-ink">
-          {t('auth.loginInviteHint')}
-        </p>
-      )}
-
-      <div className="mb-4 flex justify-center">
-        <GoogleLoginButton onError={setError} />
-      </div>
-
-      <div className="mb-4 flex items-center gap-3">
-        <span className="h-px flex-1 bg-hair" />
-        <span className="text-[11px] font-bold text-muted">{t('auth.orWithEmail')}</span>
-        <span className="h-px flex-1 bg-hair" />
-      </div>
-
-      <form
-        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-        className="space-y-4"
-        noValidate
+    <EntryShell inviterName={inviter}>
+      <Link
+        to={invite ? `/invite/${encodeURIComponent(invite)}` : '/start'}
+        className="fr-link fr-entry-back"
       >
-        <TextField
-          label={t('auth.email')}
-          type="email"
-          autoComplete="email"
-          error={errors.email && t('auth.invalidEmail')}
-          {...register('email')}
+        {t('auth.back')}
+      </Link>
+      <TapeTitle>
+        <Tape>{t('auth.loginTitle')}</Tape>
+      </TapeTitle>
+      {invite && (
+        <AcceptingInvite
+          name={inviter}
+          rest={inviter ? t('auth.loginInviteRest', { name: inviter }) : undefined}
         />
-        <TextField
-          label={t('auth.password')}
-          type="password"
-          autoComplete="current-password"
-          error={errors.password && t('auth.passwordRequired')}
-          action={
-            <Link
-              to="/forgot-password"
-              className="text-xs font-extrabold text-brand-ink hover:underline"
-            >
-              {t('auth.forgotShort')}
-            </Link>
-          }
-          {...register('password')}
+      )}
+      <form className="fr-entry-fields" noValidate onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <LabelField
+              {...field}
+              keepCase
+              type="email"
+              inputMode="email"
+              label={t('auth.email')}
+              autoComplete="email"
+              spellCheck={false}
+              error={fieldState.error && t('auth.invalidEmail')}
+            />
+          )}
         />
-
-        <FormError message={error} />
-
-        <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-          {isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
-        </button>
-      </form>
-
-      <p className="mt-5 text-center text-sm font-semibold text-muted">
-        {t('auth.noAccount')}{' '}
-        <Link to="/register" className="font-extrabold text-brand-ink hover:underline">
-          {t('auth.createOne')}
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <LabelField
+              {...field}
+              keepCase
+              type="password"
+              label={t('auth.password')}
+              autoComplete="current-password"
+              error={fieldState.error && t('auth.passwordRequired')}
+            />
+          )}
+        />
+        <Link to="/forgot-password" className="fr-link fr-entry-end">
+          {t('auth.forgot')}
         </Link>
-      </p>
-    </AuthShell>
+        {problem?.kind === 'unverified' && (
+          <div className="fr-entry-pop">
+            <Note tilt={1}>
+              <p role="alert">{t('auth.unverified')}</p>
+              <Sticker onClick={() => void resend(problem.email)}>{t('auth.sendLink')}</Sticker>
+            </Note>
+          </div>
+        )}
+        {problem?.kind === 'throttled' && (
+          <div className="fr-entry-pop">
+            <Note tilt={-1}>
+              <p role="alert">{t('auth.throttled')}</p>
+            </Note>
+          </div>
+        )}
+        {problem?.kind === 'message' && (
+          <div className="fr-entry-pop">
+            <Note tilt={-1}>
+              <p role="alert">{problem.text}</p>
+            </Note>
+          </div>
+        )}
+        <EntryFoot>
+          <PressButton type="submit" disabled={isSubmitting || blocked}>
+            {blocked
+              ? t('auth.retryIn', { time: clock(waiting) })
+              : isSubmitting
+                ? t('auth.signingIn')
+                : t('auth.signIn')}
+          </PressButton>
+          <EntrySwitch
+            question={t('auth.firstTime')}
+            to={`/register${withInvite}`}
+            link={t('auth.createLink')}
+          />
+        </EntryFoot>
+      </form>
+    </EntryShell>
   )
 }

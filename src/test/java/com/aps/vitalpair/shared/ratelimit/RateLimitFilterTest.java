@@ -117,6 +117,16 @@ class RateLimitFilterTest {
     }
 
     @Test
+    @DisplayName("the public invite preview is limited per address despite the code in its path")
+    void theInvitePreviewIsLimitedDespiteTheCodeInItsPath() throws Exception {
+        // Anyone can call it without signing in, and each answer says whether a code exists and
+        // whose it is. Matched by prefix for the same reason as the barcode lookup.
+        assertThat(limitFor("GET", "/api/v1/pair/invite/K7Q29FMX")).isEqualTo("30");
+        // Creating a new code is a different route and keeps having no ceiling of its own.
+        assertThat(limitFor("POST", "/api/v1/pair/invite")).isNull();
+    }
+
+    @Test
     @DisplayName("normalizePath collapses the forms a policy key is not written in")
     void normalizePathCollapsesTheFormsAPolicyKeyIsNotWrittenIn() {
         assertThat(RateLimitFilter.normalizePath("/api/v1/auth/login/")).isEqualTo("/api/v1/auth/login");

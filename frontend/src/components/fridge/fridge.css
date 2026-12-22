@@ -306,39 +306,59 @@
 .fr-tag {
   position: relative;
   display: block;
-  width: 138px;
-  padding: 28px 14px 14px;
+  width: 150px;
+  min-height: 140px;
+  padding: 34px 14px 16px;
   border: 0;
   background: #fff8e6;
   color: var(--fr-ink);
-  font: 600 17px / 1.25 inherit;
-  font-family: inherit;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   clip-path: polygon(18% 0, 82% 0, 100% 16%, 100% 100%, 0 100%, 0 16%);
-  transform: rotate(3deg);
+  transform: rotate(var(--r, 3deg));
   transform-origin: 50% 0;
-  transition: transform 0.5s var(--fr-spring);
+  filter: drop-shadow(0 6px 6px var(--fr-shadow));
+  transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .fr-tag::before {
   content: '';
   position: absolute;
-  top: 9px;
+  top: 10px;
   left: 50%;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
   border-radius: 50%;
   background: var(--fr-door-edge);
 }
 .fr-tag:hover {
-  transform: rotate(-3deg);
+  transform: rotate(calc(var(--r, 3deg) * -1));
+}
+.fr-tag small {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fr-tag--mine {
+  background: var(--fr-mine);
 }
 
 /* ---- label field ---- */
+.fr-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 380px);
+}
 .fr-field {
   display: flex;
   align-items: stretch;
-  width: min(100%, 380px);
   box-shadow: 0 3px 5px var(--fr-shadow);
 }
 .fr-field label {
@@ -373,6 +393,17 @@
 }
 .fr-field input::placeholder {
   color: #a9b0b3;
+}
+.fr-field--as-typed input {
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+.fr-field-error {
+  color: var(--fr-wall);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 /* ---- stepper ---- */

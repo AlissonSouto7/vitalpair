@@ -12,6 +12,7 @@ replaced, are in [ADR 0012](../adr/0012-the-fridge-as-the-visual-language.md).
 | Their colours and drawings | `frontend/src/components/fridge/fridge.css` and `magnets.ts`                                            |
 | Every piece in every state | `/design/pieces` in a development build (`npm run dev`), never in production                            |
 | Voice and tone             | [voice-and-tone.md](voice-and-tone.md)                                                                  |
+| Screens already decided    | [screens/](screens/), one file per screen: the proposal chosen, why, and what changed while building it |
 | History                    | `mockups/` and `briefing-marca.md` describe earlier palettes and are kept as a record, not as reference |
 
 ## The pieces, and the one job each has
@@ -42,7 +43,7 @@ test, and only then uses it.
   (`fridge.contrast.test.ts` reads the stylesheet itself).
 - A score is a whole, non-negative number.
 - Every button is a real `<button>`, at least 44 px tall, `type="button"` unless told
-  otherwise.
+  otherwise. A hang tag that opens another screen is a real link instead (`HangTag to=`).
 - With reduced motion, nothing animates.
 
 ## Rules that review enforces

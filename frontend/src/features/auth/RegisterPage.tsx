@@ -1,195 +1,207 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { joinPair } from '@/api/pair'
-import { AuthShell } from '@/components/auth/AuthShell'
-import { GoogleLoginButton } from '@/components/GoogleLoginButton'
+import { useInviterName } from './entryHooks'
+import { PASSWORD_MAX, PASSWORD_MIN } from './password'
+import { PasswordHint } from './PasswordHint'
+
+import { resendVerification } from '@/api/auth'
+import { AcceptingInvite, EntryFoot, EntryShell, EntrySwitch } from '@/components/auth/EntryShell'
+import { HangTag } from '@/components/fridge/HangTag'
+import { LabelField } from '@/components/fridge/LabelField'
+import { Note } from '@/components/fridge/Note'
+import { PressButton } from '@/components/fridge/PressButton'
+import { Tape, TapeTitle } from '@/components/fridge/Tape'
+import { savePendingInvite } from '@/features/pair/pendingInvite'
 import { useAuth } from '@/hooks/useAuth'
-import { getApiErrorMessage } from '@/shared/api/errors'
-import { FormError } from '@/shared/ui/form/FormError'
-import { TextField } from '@/shared/ui/form/TextField'
+import { getApiErrorMessage, getStatus } from '@/shared/api/errors'
 
 /**
- * Mirrors the backend's RegisterRequest: name and password have the same bounds it
- * enforces, so a person is told here rather than after a round trip. The server validates
- * regardless; this schema is about the message, not the guarantee.
+ * Mirrors the backend's RegisterRequest, so a person is told here rather than after a round
+ * trip. The server validates regardless; this schema is about the message, not the guarantee.
  */
 const schema = z.object({
   name: z.string().trim().min(1).max(100),
-  email: z.string().min(1).email(),
-  password: z.string().min(8).max(100),
+  email: z.string().trim().min(1).email(),
+  password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
 })
 
 type RegisterForm = z.infer<typeof schema>
 
 /**
- * O que cada nota vale, em cor e em palavra.
+ * Creating an account, and then "Olha o seu e-mail".
  *
- * Vermelho para o que não serve, âmbar para o que passa mas não impressiona, verde só no topo.
- * É a mesma lei do resto do produto: verde é resultado bom e concreto, e gastá-lo numa senha
- * fraca ensina o código de cores errado.
+ * No session comes out of it: the account is created unverified and the e-mailed link
+ * activates it, which is what lets registration answer the same way for an address that
+ * already has an account. The difference happens in the inbox, which only the owner reads.
  *
- * A nota 0 usa o mesmo vermelho da 1: as duas são "isso não entra", e a diferença entre sete e
- * oito caracteres ruins não interessa a ninguém.
+ * With `?invite=`, the code is kept for the first sign-in (pendingInvite.ts), and the screen
+ * says whose invite is being accepted.
  */
-const FORCA = [
-  { barra: 'bg-danger', texto: 'text-danger', rotulo: 'auth.strengthWeak' },
-  { barra: 'bg-danger', texto: 'text-danger', rotulo: 'auth.strengthWeak' },
-  { barra: 'bg-carb', texto: 'text-carb-ink', rotulo: 'auth.strengthOk' },
-  { barra: 'bg-carb', texto: 'text-carb-ink', rotulo: 'auth.strengthGood' },
-  { barra: 'bg-success', texto: 'text-success-ink', rotulo: 'auth.strengthStrong' },
-] as const
-
-function strength(pw: string): number {
-  let s = 0
-  if (pw.length >= 8) s++
-  if (pw.length >= 12) s++
-  if (/[0-9]/.test(pw) && /[a-zA-Z]/.test(pw)) s++
-  if (/[^a-zA-Z0-9]/.test(pw)) s++
-  return s
-}
-
 export function RegisterPage() {
   const { t } = useTranslation()
-  const { register: createAccount } = useAuth()
   const navigate = useNavigate()
+  const { register: createAccount } = useAuth()
   const [params] = useSearchParams()
-  const invite = params.get('invite')
+  const invite = params.get('invite')?.trim().toUpperCase() || null
+  const inviter = useInviterName(invite)
   const [error, setError] = useState<string | null>(null)
+  // The address the e-mail went to, or null while the form is open.
+  const [sentTo, setSentTo] = useState<string | null>(null)
 
   const {
-    register,
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<RegisterForm>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: { name: '', email: '', password: '' },
   })
-
-  // useWatch rather than watch: the latter reads through a closure the React Compiler
-  // cannot see into, so it skips compiling the component and says so on every lint run.
+  // useWatch rather than watch: the React Compiler cannot see through watch's closure.
   const password = useWatch({ control, name: 'password' })
-  const score = strength(password)
 
   async function onSubmit(values: RegisterForm) {
     setError(null)
     try {
       await createAccount(values)
-      if (invite) {
-        // Veio de um convite: entra na dupla antes de seguir pro onboarding.
-        await joinPair(invite.trim().toUpperCase()).catch(() => undefined)
-      }
-      void navigate('/onboarding')
+      if (invite) savePendingInvite(invite, values.email)
+      setSentTo(values.email.trim())
     } catch (err) {
-      setError(getApiErrorMessage(err, t('auth.errorRegister')))
+      setError(getApiErrorMessage(err, t('auth.errorGeneric')))
     }
   }
 
-  return (
-    <AuthShell>
-      <h1 className="mb-1.5 font-display text-[28px] font-semibold tracking-tight text-ink">
-        {t('auth.registerTitle')}
-      </h1>
-      <p className="mb-6 text-sm font-semibold text-muted">{t('auth.registerSubtitle')}</p>
+  async function resend() {
+    if (!sentTo) return
+    try {
+      await resendVerification(sentTo)
+      toast(t('auth.resent'))
+    } catch (err) {
+      toast.error(getStatus(err) === 429 ? t('auth.throttled') : t('auth.errorGeneric'))
+    }
+  }
 
-      {invite && (
-        <p className="mb-4 rounded-xl bg-rival-soft px-4 py-2.5 text-sm font-bold text-rival-ink">
-          {t('auth.registerInviteHint')}
-        </p>
-      )}
+  const withInvite = invite ? `?invite=${encodeURIComponent(invite)}` : ''
 
-      <div className="mb-4 flex justify-center">
-        <GoogleLoginButton onError={setError} />
-      </div>
-
-      <div className="mb-4 flex items-center gap-3">
-        <span className="h-px flex-1 bg-hair" />
-        <span className="text-[11px] font-bold text-muted">{t('auth.orWithEmail')}</span>
-        <span className="h-px flex-1 bg-hair" />
-      </div>
-
-      <form
-        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-        className="space-y-4"
-        noValidate
-      >
-        <TextField
-          label={t('auth.nameLabel')}
-          type="text"
-          autoComplete="name"
-          error={errors.name && t('auth.nameRequired')}
-          {...register('name')}
-        />
-        <TextField
-          label={t('auth.email')}
-          type="email"
-          autoComplete="email"
-          error={errors.email && t('auth.invalidEmail')}
-          {...register('email')}
-        />
-        <div>
-          <TextField
-            label={t('auth.password')}
-            type="password"
-            autoComplete="new-password"
-            error={errors.password && t('auth.passwordTooShort')}
-            {...register('password')}
-          />
-          {/*
-            A força da senha, em cor e em palavra.
-
-            As quatro barras eram todas `bg-success`, então "senha123" recebia duas barras do
-            mesmo verde de uma senha forte. Verde quer dizer aprovado no resto do produto, e dar
-            esse sinal para uma senha fraca é dizer que está bom quando não está. Agora a cor
-            acompanha o que ela vale: vermelho, âmbar, âmbar, verde.
-
-            E a palavra ao lado, porque quatro tracinhos sem legenda não dizem nada, e porque
-            cor sozinha não é informação para quem não distingue vermelho de verde. Com
-            `aria-live` para quem não vê nenhum dos dois ouvir a mudança.
-          */}
-          {password.length > 0 && (
-            <div className="mt-2">
-              <div className="flex gap-1.5" aria-hidden="true">
-                {/*
-                  `Math.max(score, 1)`: a nota 0 acendia zero barras, então uma senha de três
-                  caracteres mostrava quatro tracinhos cinzentos ao lado da palavra "Senha
-                  fraca". A palavra dizia que era ruim e as barras diziam que nada tinha sido
-                  avaliado, e o vermelho, que é o sinal mais visível dos dois, nunca aparecia.
-                  Uma barra acesa em vermelho é o pior resultado possível, não a ausência dele.
-                */}
-                {[0, 1, 2, 3].map((i) => (
-                  <span
-                    key={i}
-                    className={`h-1 flex-1 rounded-full transition-colors ${i < Math.max(score, 1) ? FORCA[score].barra : 'bg-track'}`}
-                  />
-                ))}
-              </div>
-              <p aria-live="polite" className={`mt-1.5 text-xs font-bold ${FORCA[score].texto}`}>
-                {t(FORCA[score].rotulo)}
-              </p>
-            </div>
-          )}
+  if (sentTo) {
+    return (
+      <EntryShell inviterName={inviter}>
+        <TapeTitle>
+          <Tape>{t('auth.checkTitle')}</Tape>
+        </TapeTitle>
+        <Note signature={t('auth.checkValid')} tilt={-1}>
+          <p>
+            {t('auth.checkSentTo')} <b>{sentTo}</b>.
+            {invite && inviter && <> {t('auth.checkInvite', { name: inviter })}</>}
+          </p>
+        </Note>
+        <p className="fr-entry-hint">{t('auth.checkHint')}</p>
+        <div className="fr-entry-tags">
+          <HangTag onClick={() => void resend()} tilt={3}>
+            {t('auth.resend')}
+          </HangTag>
+          <HangTag onClick={() => setSentTo(null)} tilt={-3}>
+            {t('auth.fixEmail')}
+          </HangTag>
         </div>
+        <EntryFoot>
+          <PressButton
+            onClick={() => void navigate(`/login${withInvite}`, { state: { email: sentTo } })}
+          >
+            {t('auth.activatedSignIn')}
+          </PressButton>
+        </EntryFoot>
+      </EntryShell>
+    )
+  }
 
-        <FormError message={error} />
-
-        <button type="submit" disabled={isSubmitting} className="btn-primary w-full">
-          {isSubmitting ? t('auth.creating') : t('auth.createAccountCta')}
-        </button>
+  return (
+    <EntryShell inviterName={inviter}>
+      <Link
+        to={invite ? `/invite/${encodeURIComponent(invite)}` : '/start'}
+        className="fr-link fr-entry-back"
+      >
+        {t('auth.back')}
+      </Link>
+      <TapeTitle>
+        <Tape>{t('auth.registerTitle')}</Tape>
+        <Tape>{t('auth.registerSub')}</Tape>
+      </TapeTitle>
+      {invite && (
+        <AcceptingInvite
+          name={inviter}
+          rest={inviter ? t('auth.registerInviteRest', { name: inviter }) : undefined}
+        />
+      )}
+      <form className="fr-entry-fields" noValidate onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <LabelField
+              {...field}
+              label={t('auth.name')}
+              placeholder={t('auth.nameHint')}
+              autoComplete="name"
+              maxLength={100}
+              error={fieldState.error && t('auth.nameRequired')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <LabelField
+              {...field}
+              keepCase
+              type="email"
+              inputMode="email"
+              label={t('auth.email')}
+              autoComplete="email"
+              spellCheck={false}
+              error={fieldState.error && t('auth.invalidEmail')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <LabelField
+              {...field}
+              keepCase
+              type="password"
+              label={t('auth.password')}
+              autoComplete="new-password"
+              maxLength={PASSWORD_MAX}
+              error={fieldState.error && t('auth.passwordTooShort')}
+            />
+          )}
+        />
+        <PasswordHint password={password} />
+        {error && (
+          <Note tilt={1}>
+            <p role="alert">{error}</p>
+          </Note>
+        )}
+        <EntryFoot>
+          <PressButton type="submit" disabled={isSubmitting}>
+            {isSubmitting ? t('auth.creating') : t('auth.createAccount')}
+          </PressButton>
+          <EntrySwitch
+            question={t('auth.haveAccount')}
+            to={`/login${withInvite}`}
+            link={t('auth.signInLink')}
+          />
+        </EntryFoot>
       </form>
-
-      <p className="mt-5 text-center text-sm font-semibold text-muted">
-        {t('auth.alreadyMember')}{' '}
-        <Link to="/login" className="font-extrabold text-brand-ink hover:underline">
-          {t('auth.goToLogin')}
-        </Link>
-      </p>
-    </AuthShell>
+    </EntryShell>
   )
 }

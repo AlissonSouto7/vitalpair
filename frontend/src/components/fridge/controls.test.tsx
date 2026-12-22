@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -66,6 +66,29 @@ describe('HangTag', () => {
     await user.keyboard('{Enter}')
     expect(onClick).toHaveBeenCalledOnce()
   })
+
+  it('reads its small line as part of its name', () => {
+    // "Já tenho conta / entrar": the small line says what happens, and a screen reader has to
+    // read both parts, or two buttons are left that only describe the person.
+    renderWithProviders(<HangTag hint="entrar">Já tenho conta</HangTag>)
+
+    expect(screen.getByRole('button', { name: 'Já tenho conta entrar' })).toBeInTheDocument()
+  })
+
+  it('becomes a link when it opens another screen', () => {
+    // Opening another screen is navigation: a real link opens in a new tab with the middle
+    // button and shows up in a screen reader's list of links.
+    renderWithProviders(
+      <HangTag to="/login" hint="entrar">
+        Já tenho conta
+      </HangTag>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Já tenho conta entrar' })).toHaveAttribute(
+      'href',
+      '/login',
+    )
+  })
 })
 
 describe('LabelField', () => {
@@ -78,6 +101,45 @@ describe('LabelField', () => {
     await user.type(screen.getByRole('textbox', { name: 'procurar' }), 'ovo')
 
     expect(onChange).toHaveBeenLastCalledWith('ovo')
+  })
+
+  it('keeps what was typed as typed when asked to', () => {
+    // E-mail and password must not show in capitals: people check what they typed by looking
+    // at the field, and "VOCE@EMAIL.COM" hides a typo.
+    renderWithProviders(<LabelField label="E-mail" keepCase onChange={() => undefined} />)
+
+    expect(screen.getByRole('textbox', { name: 'E-mail' }).closest('.fr-field')).toHaveClass(
+      'fr-field--as-typed',
+    )
+  })
+
+  it('ties its error to the field, so it is read with it', () => {
+    renderWithProviders(
+      <LabelField label="E-mail" error="Falta o @ nesse e-mail." onChange={() => undefined} />,
+    )
+
+    const field = screen.getByRole('textbox', { name: 'E-mail' })
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Falta o @ nesse e-mail.')
+  })
+
+  it('passes on a value the browser filled in without telling anyone', () => {
+    // Chrome, filling from its suggestion list, writes the value without firing `input`. The
+    // signal left is the :-webkit-autofill animation (vp-autofilled, in index.css).
+    const onChange = vi.fn()
+    renderWithProviders(<LabelField label="E-mail" onChange={onChange} />)
+    const field = screen.getByRole('textbox', { name: 'E-mail' })
+
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
+    act(() => {
+      setter.call(field, 'voce@email.com')
+      const autofilled = new Event('animationstart', { bubbles: true })
+      Object.defineProperty(autofilled, 'animationName', { value: 'vp-autofilled' })
+      field.dispatchEvent(autofilled)
+    })
+
+    expect(onChange).toHaveBeenLastCalledWith('voce@email.com')
   })
 })
 
