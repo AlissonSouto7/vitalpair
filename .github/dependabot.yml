@@ -5,6 +5,11 @@ version: 2
 # how people start ignoring them. Major bumps stay separate: they break things and deserve
 # their own review.
 #
+# Security fixes are grouped too (the `applies-to: security-updates` groups). Without them
+# Dependabot opens one pull request per vulnerable package, and every merge to main rebases
+# all of them at once: nine rebased together hit Maven Central's rate limit and turned CI
+# on main red for reasons unrelated to the code.
+#
 # The ignore rules exist because a pull request nobody can merge is worse than no pull
 # request: it arrives every Monday, fails, and teaches everyone to skim past the robot.
 # Each one below was added after closing a real pull request, and each says which.
@@ -24,6 +29,9 @@ updates:
       backend-minor-and-patch:
         patterns: ['*']
         update-types: [minor, patch]
+      backend-security:
+        applies-to: security-updates
+        patterns: ['*']
     ignore:
       # Spring Boot 4 needs Java 21 and is a migration, not a bump: it moves Jackson to the
       # tools.jackson namespace and restructures the BOM, so the POM does not even parse
@@ -68,6 +76,9 @@ updates:
       frontend-minor-and-patch:
         patterns: ['*']
         update-types: [minor, patch]
+      frontend-security:
+        applies-to: security-updates
+        patterns: ['*']
     ignore:
       # TypeScript 7 cannot be installed yet: i18next and msw declare peer ranges that
       # exclude it, so npm ci aborts before anything runs. Closed as #17. Remove this once
@@ -79,6 +90,27 @@ updates:
       # that ships it.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+
+  # The root package.json holds the repository tooling (commitlint, husky, lint-staged,
+  # prettier). It was missing here, so its security fixes arrived one pull request each.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      tooling-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+      tooling-security:
+        applies-to: security-updates
+        patterns: ['*']
 
   - package-ecosystem: github-actions
     directory: /
