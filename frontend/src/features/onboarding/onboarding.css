@@ -1,0 +1,165 @@
+/* ============================================================
+   The onboarding: one question per screen on the fridge door.
+
+   Built on the fridge pieces (components/fridge); this file only lays them out. Text on the
+   door is --fr-wall on --fr-door and everything else sits on paper, so
+   fridge.contrast.test.ts already measures every colour used here.
+   ============================================================ */
+
+.fr-surface.fr-onb {
+  container: onb / inline-size;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding: 18px 22px 0;
+  background: linear-gradient(
+    90deg,
+    var(--fr-door-edge),
+    var(--fr-door) 6% 94%,
+    var(--fr-door-edge)
+  );
+}
+.fr-onb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 560px;
+}
+.fr-onb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.fr-onb-wordmark {
+  font:
+    800 clamp(18px, 1.7cqw, 24px) Rubik,
+    system-ui,
+    sans-serif;
+}
+.fr-onb .fr-link {
+  min-height: 44px;
+}
+
+.fr-onb-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.fr-onb-q {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: clamp(0px, 3vh, 40px);
+}
+.fr-onb-q .fr-field-group {
+  width: 100%;
+}
+.fr-onb-q h2 {
+  margin: 6px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.fr-onb-choices {
+  display: grid;
+  gap: 12px;
+}
+.fr-onb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fr-onb-stack .fr-sticker {
+  min-height: 56px;
+  font-size: 19px;
+  text-align: left;
+}
+.fr-onb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fr-onb-hint {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.fr-onb-small {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The action stays at the bottom of the screen: on a phone the form is taller than the screen
+   and an action below the fold reads as "the app froze". */
+.fr-onb-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding: 18px 0 max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--fr-door) 18px);
+}
+.fr-onb-footrow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.fr-onb-act {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.fr-onb-act .fr-link {
+  align-self: center;
+}
+
+.fr-onb-score {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 22px;
+}
+.fr-onb-score > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.fr-onb-vs {
+  padding-bottom: 18px;
+  font:
+    800 22px Rubik,
+    system-ui,
+    sans-serif;
+}
+.fr-onb .fr-voucher {
+  align-self: flex-start;
+}
+.fr-onb-link {
+  display: block;
+  margin: 12px 0 0;
+  padding: 10px 12px 8px;
+  background: var(--fr-tape);
+  color: var(--fr-paper);
+  font:
+    700 16px / 1.25 Overpass,
+    system-ui,
+    sans-serif;
+  word-break: break-all;
+}
+.fr-onb .fr-note .fr-onb-row {
+  margin-top: 12px;
+}
+.fr-onb .fr-note {
+  margin-top: 14px;
+  font-size: 18px;
+}

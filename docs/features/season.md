@@ -40,10 +40,10 @@ way anything enters the ledger.
 
 ### Endpoints
 
-| Method | Path                   | Action                                                       |
-| ------ | ---------------------- | ------------------------------------------------------------ |
-| GET    | `/api/v1/season`       | The current season with scores, chart, breakdown and history |
-| PUT    | `/api/v1/season/stake` | Set the stake, at most 255 characters                        |
+| Method | Path                   | Action                                                                                             |
+| ------ | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/season`       | The current season with scores, chart, breakdown and history                                       |
+| PUT    | `/api/v1/season/stake` | Set the stake, at most 255 characters. Called by the season and pair screens and by the onboarding |
 
 ### Data
 

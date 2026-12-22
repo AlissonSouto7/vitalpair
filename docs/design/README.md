@@ -17,21 +17,22 @@ replaced, are in [ADR 0012](../adr/0012-the-fridge-as-the-visual-language.md).
 
 ## The pieces, and the one job each has
 
-| Piece            | Job                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `TapeTitle`/`Tape` | The situation in one sentence. Always the screen's heading. Black fact, red action, green celebration |
-| `MagnetNumber`   | Points, and only points. Never calories or weight                                          |
-| `LinedPaper`     | Every list. What adds up on the right, the total in pen under the lines                    |
-| `Note`           | What one person says to the other. Yellow is the partner, pink is you, white is the fridge itself: notices and errors |
-| `PressButton`    | The one action of a screen                                                                 |
-| `Sticker`        | Choosing among options                                                                     |
-| `HangTag`        | Opening something                                                                          |
-| `LabelField`     | Typing, as on a label maker                                                                |
-| `Stepper`        | Amounts, in the measure people use at home                                                 |
-| `TearOff`        | A choice made once a day, like the day's workout                                           |
-| `Voucher`        | What is at stake this season                                                               |
-| `Magnet`         | Holds paper; also the badges a person earns                                                |
-| `Penguin`        | Warmth. Carries no information; at most once per screen                                    |
+| Piece              | Job                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `TapeTitle`/`Tape` | The situation in one sentence. Always the screen's heading. Black fact, red action, green celebration                 |
+| `MagnetNumber`     | Points, and only points. Never calories or weight                                                                     |
+| `LinedPaper`       | Every list. What adds up on the right, the total in pen under the lines                                               |
+| `Note`             | What one person says to the other. Yellow is the partner, pink is you, white is the fridge itself: notices and errors |
+| `PressButton`      | The one action of a screen                                                                                            |
+| `Sticker`          | Choosing among options. With `hint`, a wide card with a second line that explains the choice                          |
+| `HangTag`          | Opening something                                                                                                     |
+| `LabelField`       | Typing, as on a label maker. `unit` prints the measure at the end and reads it with the field                         |
+| `Stepper`          | Amounts, in the measure people use at home                                                                            |
+| `StepDots`         | How far along a sequence of questions somebody is, named in words for screen readers                                  |
+| `TearOff`          | A choice made once a day, like the day's workout                                                                      |
+| `Voucher`          | What is at stake this season                                                                                          |
+| `Magnet`           | Holds paper; also the badges a person earns                                                                           |
+| `Penguin`          | Warmth. Carries no information; at most once per screen                                                               |
 
 A screen that needs something this list does not have adds a piece here first, with its
 test, and only then uses it.

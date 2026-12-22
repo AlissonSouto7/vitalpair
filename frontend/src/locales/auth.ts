@@ -25,7 +25,7 @@ export const auth = {
     inviteTitle: '{{name}} te convidou',
     inviteCode: 'Convite {{code}}',
     inviteNote:
-      'Te mandei este convite pro VitalPair. Uma semana de placar: vamos ver quem bate mais a própria meta.',
+      'Te mandei este convite pro VitalPair. Trinta dias de placar: vamos ver quem cumpre mais a própria meta.',
     inviteAcceptCreate: 'Aceitar e criar conta',
     inviteHaveAccount: 'Já tenho conta',
     inviteSignInAccept: 'entrar e aceitar',
@@ -150,7 +150,7 @@ export const auth = {
     inviteTitle: '{{name}} invited you',
     inviteCode: 'Invite {{code}}',
     inviteNote:
-      'I sent you this invite to VitalPair. One week on the scoreboard: let’s see who beats their own goal more often.',
+      'I sent you this invite to VitalPair. Thirty days on the scoreboard: let’s see who meets their own goal more often.',
     inviteAcceptCreate: 'Accept and create account',
     inviteHaveAccount: 'I have an account',
     inviteSignInAccept: 'sign in and accept',
@@ -261,7 +261,7 @@ export const auth = {
     inviteTitle: '{{name}} te invitó',
     inviteCode: 'Invitación {{code}}',
     inviteNote:
-      'Te mandé esta invitación a VitalPair. Una semana de marcador: a ver quién cumple más su propia meta.',
+      'Te mandé esta invitación a VitalPair. Treinta días de marcador: a ver quién cumple más su propia meta.',
     inviteAcceptCreate: 'Aceptar y crear cuenta',
     inviteHaveAccount: 'Ya tengo cuenta',
     inviteSignInAccept: 'entrar y aceptar',
@@ -373,7 +373,7 @@ export const auth = {
     inviteTitle: '{{name}} t’a invité',
     inviteCode: 'Invitation {{code}}',
     inviteNote:
-      'Je t’ai envoyé cette invitation pour VitalPair. Une semaine de tableau : on verra qui atteint le plus souvent son propre objectif.',
+      'Je t’ai envoyé cette invitation pour VitalPair. Trente jours de tableau : on verra qui atteint le plus souvent son propre objectif.',
     inviteAcceptCreate: 'Accepter et créer un compte',
     inviteHaveAccount: 'J’ai un compte',
     inviteSignInAccept: 'me connecter et accepter',

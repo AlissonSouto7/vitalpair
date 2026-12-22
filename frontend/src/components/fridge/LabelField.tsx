@@ -14,7 +14,8 @@ import './tilt'
  * the typo the person is looking for.
  *
  * The error sits under the field and is linked to it, so it is read with the field instead of
- * as loose text somewhere on the page.
+ * as loose text somewhere on the page. A `unit` ("kg", "cm") is printed at the end of the black
+ * tape and linked the same way, so "68" is never read without its measure.
  *
  * Chrome, when filling from its suggestion list, writes the value without firing `input`, and
  * the form keeps the old one: a correct address under an "invalid e-mail" message. It does
@@ -25,6 +26,7 @@ export function LabelField({
   label,
   onChange,
   error,
+  unit,
   keepCase = false,
   ref,
   ...rest
@@ -36,11 +38,14 @@ export function LabelField({
   onChange: (value: string) => void
   /** Validation message for this field, already translated. */
   error?: string
+  unit?: string
   keepCase?: boolean
   ref?: Ref<HTMLInputElement>
 }) {
   const id = useId()
   const errorId = `${id}-error`
+  const unitId = `${id}-unit`
+  const describedBy = [unit && unitId, error && errorId].filter(Boolean).join(' ') || undefined
 
   function onAnimationStart(event: AnimationEvent<HTMLInputElement>) {
     if (event.animationName === 'vp-autofilled') onChange(event.currentTarget.value)
@@ -62,8 +67,13 @@ export function LabelField({
           onChange={(e) => onChange(e.target.value)}
           onAnimationStart={onAnimationStart}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={describedBy}
         />
+        {unit && (
+          <span id={unitId} className="fr-field-unit">
+            {unit}
+          </span>
+        )}
       </span>
       {error && (
         <span id={errorId} role="alert" className="fr-field-error">
