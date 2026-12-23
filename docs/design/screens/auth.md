@@ -22,13 +22,13 @@ right holds the form. Below 900 px of width the left door keeps only its top row
 and the name) and the form fills the rest, with its action at the bottom. Built from the fridge
 pieces only; `components/auth/EntryShell.tsx` and `entry.css` lay them out.
 
-| Route            | Screen                                                                          |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `/start`         | The door: two tags and Google                                                   |
-| `/invite/:code`  | The door with the invite; signed in, it accepts on the spot                     |
-| `/register`      | Name, e-mail, password; then "Olha o seu e-mail" on the same route              |
-| `/login`         | E-mail and password, with a note for 401, 403 (send the link again) and 429      |
-| `/forgot-password`, `/reset-password`, `/verify-email` | Recovery and activation, each with its spent-link state |
+| Route                                                  | Screen                                                                      |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `/start`                                               | The door: two tags and Google                                               |
+| `/invite/:code`                                        | The door with the invite; signed in, it accepts on the spot                 |
+| `/register`                                            | Name, e-mail, password; then "Olha o seu e-mail" on the same route          |
+| `/login`                                               | E-mail and password, with a note for 401, 403 (send the link again) and 429 |
+| `/forgot-password`, `/reset-password`, `/verify-email` | Recovery and activation, each with its spent-link state                     |
 
 ## Copy
 
@@ -43,6 +43,6 @@ nothing personal. Texts live in `frontend/src/locales/auth.ts` in four languages
   when the code was created.
 - **"Aceito" became "é aceito ao entrar".** The proposal said the invite was already accepted
   after activating. It is accepted at the first sign-in, so the screens say that.
-- **The landing still links straight to `/login` and `/register`.** Its buttons already make
-  the choice the door asks for; the door is reached from "Voltar" on those screens and from
-  every invite link. Revisit when the landing is redesigned.
+- **The landing links straight to `/login` and `/register`.** Its buttons already make the
+  choice the door asks for; the door is reached from "Voltar" on those screens and from every
+  invite link. Kept when the landing moved to the fridge ([landing.md](landing.md)).
