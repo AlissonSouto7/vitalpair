@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { HangTag } from './HangTag'
 import { LabelField } from './LabelField'
 import { PressButton } from './PressButton'
+import { StepDots } from './StepDots'
 import { Stepper } from './Stepper'
 import { Sticker } from './Sticker'
 
@@ -28,6 +29,17 @@ describe('PressButton', () => {
     await user.click(screen.getByRole('button'))
 
     expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('becomes a link when the action is opening another screen', () => {
+    // "Criar conta" on the landing goes to the sign-up screen: a link, so it opens in a new
+    // tab and is listed among the page's links, with the same pen-red press.
+    renderWithProviders(<PressButton to="/register">Criar conta</PressButton>)
+
+    const link = screen.getByRole('link', { name: 'Criar conta' })
+    expect(link).toHaveAttribute('href', '/register')
+    expect(link).toHaveClass('fr-press')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
 
@@ -53,6 +65,31 @@ describe('Sticker', () => {
     renderWithProviders(<Sticker>Exibido</Sticker>)
 
     expect(screen.getByRole('button', { name: 'Exibido' })).not.toHaveAttribute('aria-pressed')
+  })
+})
+
+describe('Sticker with a hint', () => {
+  it('reads the hint as part of its name and still says whether it is chosen', () => {
+    renderWithProviders(
+      <Sticker pressed hint="Comer um pouco menos do que gasta">
+        Perder peso
+      </Sticker>,
+    )
+
+    const sticker = screen.getByRole('button', {
+      name: 'Perder peso Comer um pouco menos do que gasta',
+    })
+    expect(sticker).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('StepDots', () => {
+  it('says which step this is in words, not only in dots', () => {
+    renderWithProviders(<StepDots step={3} total={9} />)
+
+    const dots = screen.getByRole('img', { name: 'Passo 3 de 9' })
+    expect(dots.querySelectorAll('i')).toHaveLength(9)
+    expect(dots.querySelectorAll('i.fr-dot--done')).toHaveLength(2)
   })
 })
 
@@ -140,6 +177,28 @@ describe('LabelField', () => {
     })
 
     expect(onChange).toHaveBeenLastCalledWith('voce@email.com')
+  })
+})
+
+describe('LabelField with a unit', () => {
+  it('reads the unit with the field, so a number is never read without its measure', () => {
+    renderWithProviders(<LabelField label="Peso" unit="kg" value="68" onChange={() => {}} />)
+
+    expect(screen.getByLabelText('Peso')).toHaveAccessibleDescription('kg')
+  })
+
+  it('reads the unit and the error together when both are there', () => {
+    renderWithProviders(
+      <LabelField
+        label="Peso"
+        unit="kg"
+        error="Peso entre 20 e 500 kg."
+        value=""
+        onChange={() => {}}
+      />,
+    )
+
+    expect(screen.getByLabelText('Peso')).toHaveAccessibleDescription('kg Peso entre 20 e 500 kg.')
   })
 })
 
