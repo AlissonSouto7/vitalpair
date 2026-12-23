@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { googleLogin } from '../api/auth'
+import { joinInviteAfterSignIn } from '../features/auth/afterSignIn'
 import { useAuthStore } from '../store/authStore'
 
 interface GoogleAccounts {
@@ -23,8 +24,23 @@ declare global {
   }
 }
 
-export function GoogleLoginButton({ onError }: { onError?: (message: string) => void }) {
-  const { t } = useTranslation()
+/** Google's button speaks these; anything else falls back to its own guess. */
+const GOOGLE_LOCALE: Record<string, string> = { pt: 'pt-BR', en: 'en', es: 'es', fr: 'fr' }
+
+/**
+ * Google's own button. Its text and look are Google's, by their branding rules, so the
+ * screen cannot reword it ("Aceitar com o Google" is not one of the texts it offers).
+ *
+ * @param invite code to accept once signed in, from the invite link
+ */
+export function GoogleLoginButton({
+  onError,
+  invite = null,
+}: {
+  onError?: (message: string) => void
+  invite?: string | null
+}) {
+  const { t, i18n } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   /*
     O `t` vive num ref porque o efeito não pode depender dele. Incluí-lo nas deps faria o
@@ -43,13 +59,19 @@ export function GoogleLoginButton({ onError }: { onError?: (message: string) => 
   const setSession = useAuthStore((s) => s.setSession)
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
+  // Read once, when the widget is built: a language change must not rebuild it (see tRef).
+  const localeRef = useRef(GOOGLE_LOCALE[i18n.language.slice(0, 2)] ?? 'pt-BR')
+
   useEffect(() => {
     if (!clientId) return
     let attempts = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
 
+    // The script loads asynchronously, so it is polled for a few seconds. The pending retry is
+    // cancelled on unmount, or it would keep firing for a screen that is gone.
     function tryInit() {
       if (!window.google || !containerRef.current) {
-        if (attempts++ < 40) setTimeout(tryInit, 100)
+        if (attempts++ < 40) timer = setTimeout(tryInit, 100)
         return
       }
       window.google.accounts.id.initialize({
@@ -63,7 +85,7 @@ export function GoogleLoginButton({ onError }: { onError?: (message: string) => 
             try {
               const token = await googleLogin(res.credential)
               setSession({ accessToken: token.accessToken, userId: token.userId })
-              void navigate('/dashboard')
+              void navigate(await joinInviteAfterSignIn(invite))
             } catch {
               onError?.(tRef.current('auth.errorGoogle'))
             }
@@ -75,14 +97,15 @@ export function GoogleLoginButton({ onError }: { onError?: (message: string) => 
         size: 'large',
         text: 'continue_with',
         shape: 'pill',
-        width: 300,
-        locale: 'pt-BR',
+        width: Math.min(containerRef.current.offsetWidth || 320, 400),
+        locale: localeRef.current,
       })
     }
 
     tryInit()
-  }, [clientId, navigate, setSession, onError])
+    return () => clearTimeout(timer)
+  }, [clientId, navigate, setSession, onError, invite])
 
   if (!clientId) return null
-  return <div ref={containerRef} className="flex justify-center" />
+  return <div ref={containerRef} className="google-button" />
 }

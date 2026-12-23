@@ -1,109 +1,93 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { registerThroughTheUi } from './support/accounts'
 
 /**
- * The first five minutes of a new account, end to end.
+ * The first minutes of a new account, end to end (docs/design/screens/onboarding.md).
  *
- * Nothing covered this before. The component tests prove a field validates and the backend
- * tests prove an endpoint stores what it is given; neither notices that the five-step form
- * cannot be completed, that the targets it computes never reach the dashboard, or that a
- * person who finishes onboarding lands somewhere broken. This is the path every single
- * user walks exactly once, and until it existed the only thing checking it was somebody
- * trying it by hand.
+ * One question per screen. Somebody alone answers them, sees the target the server computed,
+ * gets the invite link and opens the app. The invited path, which opens on the pair and saves
+ * the stake, is walked in entry.spec.ts, where the invite is made.
  */
 
-/**
- * Picks a value from one of the styled dropdowns.
- *
- * They are buttons and a list rather than a native select, so a person opens one and
- * clicks a row. The row is a button inside the option, which is why the click targets the
- * button rather than the option.
- *
- * The list is scoped to the dropdown that owns it, which mattered when three date
- * dropdowns sat side by side with overlapping options; the date is a native field now and
- * only the sex dropdown is left, but scoping costs nothing and keeps the helper correct if
- * another one appears. The assertion at the end is what makes it honest, since clicking a
- * row that is on its way out of the DOM succeeds without selecting anything.
- */
-async function chooseFrom(trigger: Locator, option: string) {
-  const dropdown = trigger.locator('..')
-  await trigger.click()
-  await dropdown.getByRole('option', { name: option, exact: true }).getByRole('button').click()
-  await expect(trigger).toHaveText(new RegExp(option))
+const title = (page: Page, name: RegExp) => page.getByRole('heading', { level: 1, name })
+
+/** Fails when the screen runs off the side on a phone. */
+async function fitsTheWidth(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBe(0)
 }
 
-/** Fills the "about you" step. The values are ordinary on purpose: nothing here is an edge case. */
-async function fillAboutYou(page: Page, name: string) {
-  /*
-   * `fill` e não `type`: o campo já vem com o nome que a pessoa deu no cadastro, lido do
-   * perfil, e digitar por cima acrescentaria ao que está lá. Perguntar o nome de novo, dez
-   * segundos depois, era a primeira coisa que o app fazia.
-   */
-  await expect(page.getByLabel('Como te chamam?')).toHaveValue(name)
-  await page.getByLabel('Como te chamam?').fill(name)
-  await page.getByLabel('Peso').fill('78')
-  await page.getByLabel('Altura').fill('179')
-
-  /*
-   * A data é o seletor nativo do aparelho, não três dropdowns. Eram 1044px de rolagem com o
-   * dedo dentro de um popup de 240px para achar um ano na lista de 120.
-   */
-  await page.getByLabel('Nascimento').fill('1995-05-15')
-
-  await chooseFrom(page.getByRole('combobox', { name: 'Sexo' }), 'Masculino')
-
-  // The goal is on this step too, and step 1 does not advance without it.
+async function answerEverything(page: Page) {
+  await expect(title(page, /o que você quer agora/i)).toBeVisible()
+  await fitsTheWidth(page)
   await page.getByRole('button', { name: /perder peso/i }).click()
+
+  await expect(title(page, /quanto você pesa/i)).toBeVisible()
+  await page.getByLabel('Peso').fill('78')
+  await page.getByRole('button', { name: /^continuar$/i }).click()
+
+  await expect(title(page, /quer chegar a quanto/i)).toBeVisible()
+  await page.getByLabel('Alvo').fill('72')
+  await page.getByRole('button', { name: /^continuar$/i }).click()
+
+  await expect(title(page, /e a altura/i)).toBeVisible()
+  await page.getByLabel('Altura').fill('179')
+  await page.getByRole('button', { name: /^continuar$/i }).click()
+
+  // The device's own date picker; typing the ISO value is what filling it amounts to.
+  await expect(title(page, /quando você nasceu/i)).toBeVisible()
+  await page.getByLabel('Nascimento').fill('1995-05-15')
+  await page.getByRole('button', { name: /^continuar$/i }).click()
+
+  await expect(title(page, /sexo/i)).toBeVisible()
+  await page.getByRole('button', { name: /^masculino$/i }).click()
+
+  // Choosing the routine is what saves the profile and asks the server for the target.
+  await expect(title(page, /como é a sua semana/i)).toBeVisible()
+  await fitsTheWidth(page)
+  await page.getByRole('button', { name: /treino de verdade/i }).click()
 }
 
 test.describe('onboarding', () => {
-  test('a new account can go through onboarding and reach the dashboard', async ({ page }) => {
+  test('somebody alone answers, sees the target, gets the link and opens the app', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await page.setViewportSize({ width: 390, height: 844 })
     await registerThroughTheUi(page, 'Novato', { profile: 'empty' })
     await expect(page).toHaveURL(/\/onboarding/)
+    // The name came with sign-up; nothing asks for it again.
+    await expect(page.getByLabel(/nome/i)).toHaveCount(0)
 
-    await fillAboutYou(page, 'Novato')
-    await page.getByRole('button', { name: /continuar/i }).click()
+    await answerEverything(page)
 
-    // Routine: how active the person is. Leaving this step is what asks the server to
-    // compute the targets.
-    await page.getByRole('button', { name: /ativo de verdade/i }).click()
-    await page.getByRole('button', { name: /tá bom pra mim/i }).click()
+    await expect(title(page, /sua meta por dia.*\d kcal por dia/i)).toBeVisible({ timeout: 15000 })
+    await fitsTheWidth(page)
+    await page.getByRole('button', { name: /^continuar$/i }).click()
 
-    // The result the server computed from the two steps above.
-    await expect(page.getByText(/tá pronto/i)).toBeVisible({ timeout: 15000 })
-    await page.getByRole('button', { name: /bora pro placar/i }).click()
-
-    // Partner: solo, because pairing needs a second account and has its own test.
-    await page.getByRole('button', { name: /só eu por enquanto/i }).click()
-    await page.getByRole('button', { name: /continuar/i }).click()
-
-    // The stake, then finish.
-    await page.getByRole('button', { name: /começar a temporada/i }).click()
+    await expect(title(page, /quem divide a porta/i)).toBeVisible()
+    await expect(page.getByText(/\/invite\/[A-Z2-9]{8}$/)).toBeVisible()
+    await fitsTheWidth(page)
+    await page.getByRole('button', { name: /abrir minha porta/i }).click()
 
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 })
-    // The dashboard rendering with a calorie target is the proof the profile was saved and
-    // the server computed from it: an onboarding that "finished" without persisting would
-    // land here with nothing.
+    // A target on the dashboard is the proof the profile was saved and computed from.
     await expect(page.getByText(/kcal/i).first()).toBeVisible()
   })
 
-  test('onboarding refuses to advance with the form empty', async ({ page }) => {
+  test('refuses an impossible weight and says why, next to the field', async ({ page }) => {
     await registerThroughTheUi(page, 'Apressado', { profile: 'empty' })
     await expect(page).toHaveURL(/\/onboarding/)
 
-    // O nome chega preenchido do cadastro, então apagar é o que deixa o formulário
-    // realmente vazio, que é o caso deste teste.
-    await expect(page.getByLabel('Como te chamam?')).toHaveValue('Apressado')
-    await page.getByLabel('Como te chamam?').fill('')
+    await page.getByRole('button', { name: /manter o peso/i }).click()
+    await page.getByLabel('Peso').fill('999')
+    await page.getByRole('button', { name: /^continuar$/i }).click()
 
-    await page.getByRole('button', { name: /continuar/i }).click()
-
-    // Still on the first step, with a reason on screen rather than a silent no-op: the
-    // summary, and a message next to each field saying what is missing.
-    await expect(page.getByText(/preenche tudo aí em cima/i)).toBeVisible()
-    await expect(page.getByText('Escolhe qual é seu foco agora.')).toBeVisible()
-    await expect(page.getByLabel('Como te chamam?')).toBeVisible()
-    await expect(page.getByLabel('Como te chamam?')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByText('Peso entre 20 e 500 kg.')).toBeVisible()
+    await expect(page.getByLabel('Peso')).toHaveAttribute('aria-invalid', 'true')
+    await expect(title(page, /quanto você pesa/i)).toBeVisible()
   })
 })
