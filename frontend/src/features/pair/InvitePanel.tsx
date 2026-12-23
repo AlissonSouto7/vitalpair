@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { INVITE_CODE, inviteLink } from './inviteCode'
 import { type TFn } from './pairText'
 import { IconCheck, IconCopy, IconKey, IconPlus, IconQuestion, RelationCard } from './shared'
 
@@ -23,8 +24,6 @@ import type { Pair, PairMember, RelationshipType } from '@/types/pair'
  * cannot become a different valid code. Trimmed and upper-cased first, so one pasted with a
  * space or typed in lowercase still matches, and a blank never reaches the server.
  */
-const INVITE_CODE = /^[A-HJ-NP-Z2-9]{8}$/
-
 const joinSchema = z.object({
   code: z.string().trim().toUpperCase().regex(INVITE_CODE),
 })
@@ -189,8 +188,7 @@ function CopyLinkButton({ code, t }: { code: string; t: TFn }) {
   const [done, setDone] = useState(false)
   async function copy() {
     if (!code) return
-    const link = `${window.location.origin}/invite/${code}`
-    await navigator.clipboard.writeText(link)
+    await navigator.clipboard.writeText(inviteLink(code))
     setDone(true)
     setTimeout(() => setDone(false), 2000)
   }

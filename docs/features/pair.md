@@ -37,14 +37,14 @@ the product that moves a person from one tenant to another.
 
 ### Endpoints
 
-| Method | Path                         | Action                                                                | Who can call it |
-| ------ | ---------------------------- | --------------------------------------------------------------------- | --------------- |
-| GET    | `/api/v1/pair`               | The caller's pair with its members                                    | authenticated   |
-| POST   | `/api/v1/pair/invite`        | The invite code; 422 if already paired                                | authenticated   |
-| GET    | `/api/v1/pair/invite/{code}` | Preview: inviter's first name, relationship type, whether it is taken | **public**      |
-| POST   | `/api/v1/pair/join/{code}`   | Accept an invite                                                      | authenticated   |
-| DELETE | `/api/v1/pair/membership`    | End the pair; 422 when there is no partner                            | authenticated   |
-| PUT    | `/api/v1/pair/type`          | Change the relationship label                                         | authenticated   |
+| Method | Path                         | Action                                                                | Who can call it                |
+| ------ | ---------------------------- | --------------------------------------------------------------------- | ------------------------------ |
+| GET    | `/api/v1/pair`               | The caller's pair with its members                                    | authenticated                  |
+| POST   | `/api/v1/pair/invite`        | The invite code; 422 if already paired                                | authenticated                  |
+| GET    | `/api/v1/pair/invite/{code}` | Preview: inviter's first name, relationship type, whether it is taken | **public**, 30 a minute per IP |
+| POST   | `/api/v1/pair/join/{code}`   | Accept an invite                                                      | authenticated                  |
+| DELETE | `/api/v1/pair/membership`    | End the pair; 422 when there is no partner                            | authenticated                  |
+| PUT    | `/api/v1/pair/type`          | Change the relationship label                                         | authenticated                  |
 
 The preview is public because the invite link is opened by someone who has no
 account yet. It is the only unauthenticated route outside `/api/v1/auth`, listed

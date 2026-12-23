@@ -10,6 +10,7 @@ import { MAGNETS, type MagnetKind } from '@/components/fridge/magnets'
 import { Note } from '@/components/fridge/Note'
 import { Penguin } from '@/components/fridge/Penguin'
 import { PressButton } from '@/components/fridge/PressButton'
+import { StepDots } from '@/components/fridge/StepDots'
 import { Stepper } from '@/components/fridge/Stepper'
 import { Sticker } from '@/components/fridge/Sticker'
 import { Tape, TapeTitle } from '@/components/fridge/Tape'
@@ -137,6 +138,15 @@ export function PiecesPage() {
           </Sticker>
         ))}
         <HangTag>Abrir a porta</HangTag>
+        <div className="w-80">
+          <Sticker
+            hint="Comer um pouco menos do que gasta"
+            pressed={reply === 'peso'}
+            onClick={() => setReply(reply === 'peso' ? '' : 'peso')}
+          >
+            Perder peso
+          </Sticker>
+        </div>
       </Row>
 
       <Row
@@ -144,7 +154,15 @@ export function PiecesPage() {
         why="Escrever é digitar na rotuladora. Quantidade é na medida de casa: grama só para quem pedir."
       >
         <LabelField label="procurar" value={search} onChange={setSearch} />
+        <LabelField label="peso" unit="kg" inputMode="decimal" value="68" onChange={() => {}} />
         <Stepper value={portions} unit={['concha', 'conchas']} onChange={setPortions} />
+      </Row>
+
+      <Row
+        title="Pontos de passo"
+        why="Quanto falta numa sequência de perguntas. O atual é maior; o nome diz o passo em palavras."
+      >
+        <StepDots step={3} total={9} />
       </Row>
 
       <Row

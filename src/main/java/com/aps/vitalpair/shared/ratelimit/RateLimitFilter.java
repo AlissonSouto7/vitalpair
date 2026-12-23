@@ -47,6 +47,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final RateLimitPolicy BARCODE_POLICY =
             RateLimitPolicy.perUser("foodbarcode", 60, Duration.ofMinutes(1));
 
+    /**
+     * The invite preview is public and answers whether a code exists and whose it is, so it is
+     * limited per address. Thirty a minute is far above what a person opening a link needs.
+     */
+    private static final String INVITE_PREVIEW_PREFIX = "/api/v1/pair/invite/";
+
+    private static final RateLimitPolicy INVITE_PREVIEW_POLICY =
+            RateLimitPolicy.perIp("invitepreview", 30, Duration.ofMinutes(1));
+
     private final Map<String, RateLimitPolicy> policies;
     private final RateLimiter rateLimiter;
     private final ObjectMapper objectMapper;
@@ -146,13 +155,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * unlimited. The auth routes keep a coarser guard at the edge either way, but the AI and
      * search endpoints have only this one, so the normalisation is what closes the gap for them.
      *
-     * <p>The barcode lookup is matched by prefix: its code is part of the path, so no fixed key
-     * can name it. Every other endpoint is matched exactly.
+     * <p>The barcode lookup and the invite preview are matched by prefix: their code is part of
+     * the path, so no fixed key can name it. Every other endpoint is matched exactly.
      */
     private RateLimitPolicy resolvePolicy(HttpServletRequest request) {
         String path = normalizePath(request.getRequestURI());
         if ("GET".equals(request.getMethod()) && path.startsWith(BARCODE_PREFIX)) {
             return BARCODE_POLICY;
+        }
+        if ("GET".equals(request.getMethod()) && path.startsWith(INVITE_PREVIEW_PREFIX)) {
+            return INVITE_PREVIEW_POLICY;
         }
         return policies.get(request.getMethod() + " " + path);
     }

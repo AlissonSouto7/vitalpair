@@ -89,9 +89,17 @@ export async function bootstrapSession(): Promise<void> {
  *
  * These are the routes reached by somebody who is not signed in, which is exactly when the
  * real message matters most. `/auth/refresh` is here too: a 401 from it means the session is
- * gone, and refreshing a refresh is the loop `_retry` exists to stop.
+ * gone, and refreshing a refresh is the loop `_retry` exists to stop. The two link routes
+ * answer 401 for a link that expired or was already used, which the screen turns into "peça
+ * outro link".
  */
-const SESSIONLESS_ROUTES = ['/auth/login', '/auth/oauth2/google', '/auth/refresh']
+const SESSIONLESS_ROUTES = [
+  '/auth/login',
+  '/auth/oauth2/google',
+  '/auth/refresh',
+  '/auth/reset-password',
+  '/auth/verify-email',
+]
 
 function isSessionlessRoute(url: string | undefined): boolean {
   return url != null && SESSIONLESS_ROUTES.some((route) => url.includes(route))

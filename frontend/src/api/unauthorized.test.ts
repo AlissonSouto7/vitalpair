@@ -70,6 +70,35 @@ describe('a 401 from the API', () => {
     expect(refreshCalls).not.toHaveBeenCalled()
   })
 
+  it.each(['/auth/reset-password', '/auth/verify-email'])(
+    'reads a 401 from %s as a spent link, not as an expired session',
+    async (route) => {
+      // Both answer 401 for a link that expired or was already used. Renewing the session
+      // there makes no sense, and for a signed-in person a failed renewal also cleared it.
+      const refreshCalls = vi.fn()
+      server.use(
+        http.post(`*${route}`, () =>
+          HttpResponse.json(
+            { success: false, message: 'Token inválido ou expirado', data: null },
+            { status: 401 },
+          ),
+        ),
+        http.post('*/auth/refresh', () => {
+          refreshCalls()
+          return HttpResponse.json({ success: false, data: null }, { status: 401 })
+        }),
+      )
+
+      const error = await api
+        .post(route, { token: 'gasto' })
+        .then(() => null)
+        .catch((e: unknown) => e)
+
+      expect(refreshCalls).not.toHaveBeenCalled()
+      expect((error as { response?: { status?: number } }).response?.status).toBe(401)
+    },
+  )
+
   it('still refreshes and retries when an ordinary endpoint says the token expired', async () => {
     let profileCalls = 0
     server.use(

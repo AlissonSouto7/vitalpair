@@ -1,4 +1,4 @@
-import { AxiosError } from 'axios'
+import { AxiosError, AxiosHeaders } from 'axios'
 
 /** The error envelope every endpoint answers with. */
 interface ApiErrorBody {
@@ -63,4 +63,18 @@ export function getRequestId(error: unknown): string | null {
 /** HTTP status of the failed request, or null when the request never got a response. */
 export function getStatus(error: unknown): number | null {
   return error instanceof AxiosError ? (error.response?.status ?? null) : null
+}
+
+/**
+ * Seconds the server asked to wait before trying again, from the Retry-After header the rate
+ * limiter sends with a 429. Null when there is no such header or it is not a number of seconds.
+ */
+export function getRetryAfterSeconds(error: unknown): number | null {
+  if (!(error instanceof AxiosError)) return null
+  const headers = error.response?.headers
+  // AxiosHeaders looks names up without regard to case; a plain object (from a mock) does not.
+  const raw: unknown =
+    headers instanceof AxiosHeaders ? headers.get('retry-after') : headers?.['retry-after']
+  const seconds = Number(raw)
+  return raw != null && Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds) : null
 }

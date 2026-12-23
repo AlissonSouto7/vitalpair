@@ -3,13 +3,11 @@ import { z } from 'zod'
 import { GOAL_VALUES, LEVEL_VALUES, profileSchema } from '../profile/profileForm'
 
 /**
- * What the first two steps collect, which is the whole profile the server needs before it
- * can compute a target: step 1 is the person, step 2 how active their days are.
+ * Everything the onboarding collects, which is the whole profile the server needs before it
+ * can compute a target. Sent in one request when the routine is chosen.
  *
- * One schema for both steps because they are sent in one request when step 2 is left.
- * Checking a step on its own is a matter of which fields `trigger` is asked about, not of
- * two schemas that could disagree with each other. Built on the profile's own schema
- * rather than restating its bounds, for the same reason.
+ * Built on the profile's own schema rather than restating its bounds. The name is part of it
+ * but never asked: it comes from sign-up, and the page fills it in from the profile.
  */
 export const onboardingSchema = profileSchema
   .extend({
@@ -17,53 +15,41 @@ export const onboardingSchema = profileSchema
     activityLevel: z.enum(LEVEL_VALUES),
   })
   /*
-   * O alvo de peso tem de concordar com o objetivo.
-   *
-   * Quem quer perder e digita um alvo maior que o peso de hoje provavelmente trocou os números
-   * de lugar. O servidor também recusa; este é o mesmo aviso chegando antes da viagem de ida e
-   * volta. Sem alvo não há o que checar, porque o campo é opcional de propósito: quem escolheu
-   * manter o peso não tem alvo.
-   *
-   * Aqui e não no esquema do perfil porque é aqui que o objetivo existe: sem ele, a regra não
-   * tem como ser escrita.
+   * The target weight has to agree with the goal. Somebody losing weight who types a target
+   * above today's weight has most likely swapped the numbers. The server refuses it too; this
+   * is the same warning arriving before the round trip. No target, nothing to check: the field
+   * is optional on purpose.
    */
-  .superRefine((valores, ctx) => {
-    const problema = targetWeightProblem(valores)
-    if (problema) {
-      ctx.addIssue({ code: 'custom', path: ['targetWeightKg'], message: problema })
+  .superRefine((values, ctx) => {
+    const problem = targetWeightProblem(values)
+    if (problem) {
+      ctx.addIssue({ code: 'custom', path: ['targetWeightKg'], message: problem })
     }
   })
 
 /**
- * O que há de errado com o alvo de peso, ou nulo quando não há nada.
+ * What is wrong with the target weight, or null.
  *
- * Uma função, e não só o refinamento do esquema, porque o passo 1 precisa dela antes de o
- * formulário inteiro ser válido: o zod só executa refinamentos de objeto depois que todos os
- * campos passam, e no passo 1 a rotina ainda não foi respondida. Medido: um alvo de 90 kg para
- * quem pesa 78 e quer emagrecer atravessava o passo sem aviso e só era recusado pelo servidor,
- * duas telas depois.
+ * A function and not only the refinement, because the target screen needs it before the rest
+ * of the form is valid: zod runs object refinements only once every field passes, and the
+ * routine has not been answered yet at that point.
  */
-export function targetWeightProblem(valores: {
+export function targetWeightProblem(values: {
   targetWeightKg?: number | null
   weightKg?: number | null
   goal?: string | null
 }): 'targetAboveCurrent' | 'targetBelowCurrent' | null {
-  const { targetWeightKg: alvo, weightKg: atual, goal: objetivo } = valores
-  if (alvo == null || atual == null) return null
-  if (objetivo === 'LOSE_WEIGHT' && alvo >= atual) return 'targetAboveCurrent'
-  if (objetivo === 'GAIN_MUSCLE' && alvo <= atual) return 'targetBelowCurrent'
+  const { targetWeightKg: target, weightKg: current, goal } = values
+  if (target == null || current == null) return null
+  if (goal === 'LOSE_WEIGHT' && target >= current) return 'targetAboveCurrent'
+  if (goal === 'GAIN_MUSCLE' && target <= current) return 'targetBelowCurrent'
   return null
 }
 
 export type OnboardingValues = z.infer<typeof onboardingSchema>
 
-/** The fields step 1 owns, so the page can validate that step before the routine exists. */
-export const ABOUT_YOU_FIELDS = [
-  'name',
-  'weightKg',
-  'heightCm',
-  'birthDate',
-  'sex',
-  'goal',
-  'targetWeightKg',
-] as const satisfies readonly (keyof OnboardingValues)[]
+/** A typed number: empty is "not answered", a comma is a decimal point, as people type it here. */
+export function toNumber(typed: string): number | undefined {
+  const clean = typed.trim().replace(',', '.')
+  return clean === '' ? undefined : Number(clean)
+}
