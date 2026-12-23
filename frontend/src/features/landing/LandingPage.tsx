@@ -1,23 +1,28 @@
-import { Nav, Rodape } from './chrome'
-import { Duvidas, Preco } from './commerce'
-import { ComoFunciona, CtaFinal, Hero, Temporada } from './sections'
+import { Hero } from './Hero'
+import { Closing, Faq, HowItWorks, LandingFooter, LandingHeader, Points, Price } from './sections'
+
+import { FridgeSurface } from '@/components/fridge/FridgeSurface'
+
+import './landing.css'
 
 /**
- * Landing pública (logado-out) do VitalPair.
- * Página standalone de marketing: sem Layout/sidebar, scroll próprio.
- * Copy via i18n (PT/EN/ES/FR), tom humano e brasileiro. Só tokens, nunca hex.
+ * The public page a visitor sees before signing up (docs/design/screens/landing.md): an
+ * example board to try at the top, then how it works, the points, the price and the
+ * questions, in the order the doubts come up.
  */
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <Nav />
-      <Hero />
-      <ComoFunciona />
-      <Temporada />
-      <Preco />
-      <Duvidas />
-      <CtaFinal />
-      <Rodape />
-    </div>
+    <FridgeSurface className="fr-landing">
+      <LandingHeader />
+      <main>
+        <Hero />
+        <HowItWorks />
+        <Points />
+        <Price />
+        <Faq />
+        <Closing />
+      </main>
+      <LandingFooter />
+    </FridgeSurface>
   )
 }

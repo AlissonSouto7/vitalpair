@@ -23,7 +23,7 @@ replaced, are in [ADR 0012](../adr/0012-the-fridge-as-the-visual-language.md).
 | `MagnetNumber`     | Points, and only points. Never calories or weight                                                                     |
 | `LinedPaper`       | Every list. What adds up on the right, the total in pen under the lines                                               |
 | `Note`             | What one person says to the other. Yellow is the partner, pink is you, white is the fridge itself: notices and errors |
-| `PressButton`      | The one action of a screen                                                                                            |
+| `PressButton`      | The one action of a screen. With `to`, a link with the same press, for an action that opens another screen            |
 | `Sticker`          | Choosing among options. With `hint`, a wide card with a second line that explains the choice                          |
 | `HangTag`          | Opening something                                                                                                     |
 | `LabelField`       | Typing, as on a label maker. `unit` prints the measure at the end and reads it with the field                         |

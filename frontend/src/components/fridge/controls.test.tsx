@@ -30,6 +30,17 @@ describe('PressButton', () => {
 
     expect(onClick).not.toHaveBeenCalled()
   })
+
+  it('becomes a link when the action is opening another screen', () => {
+    // "Criar conta" on the landing goes to the sign-up screen: a link, so it opens in a new
+    // tab and is listed among the page's links, with the same pen-red press.
+    renderWithProviders(<PressButton to="/register">Criar conta</PressButton>)
+
+    const link = screen.getByRole('link', { name: 'Criar conta' })
+    expect(link).toHaveAttribute('href', '/register')
+    expect(link).toHaveClass('fr-press')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
 })
 
 describe('Sticker', () => {

@@ -267,6 +267,12 @@
     transform 0.12s,
     box-shadow 0.12s;
 }
+a.fr-press {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 .fr-press:hover:not(:disabled) {
   background: #b93b28;
 }
