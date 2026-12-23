@@ -20,6 +20,8 @@ import com.aps.vitalpair.ai.domain.port.in.GetMealPlanUseCase;
 import com.aps.vitalpair.ai.domain.port.in.SwapMealUseCase;
 import com.aps.vitalpair.ai.domain.port.out.MealPlanGeneratorPort;
 import com.aps.vitalpair.ai.domain.port.out.MealPlanRepositoryPort;
+import com.aps.vitalpair.entitlement.domain.model.AiUse;
+import com.aps.vitalpair.entitlement.domain.port.in.AiAllowanceUseCase;
 import com.aps.vitalpair.entitlement.domain.port.in.AiEntitlementUseCase;
 import com.aps.vitalpair.shared.exception.BusinessRuleException;
 import com.aps.vitalpair.shared.exception.ResourceNotFoundException;
@@ -40,16 +42,19 @@ public class MealPlanService implements GetMealPlanUseCase, GenerateMealPlanUseC
     private final MealPlanGeneratorPort generator;
     private final UserRepositoryPort userRepository;
     private final AiEntitlementUseCase aiEntitlement;
+    private final AiAllowanceUseCase aiAllowance;
 
     public MealPlanService(
             MealPlanRepositoryPort mealPlanRepository,
             MealPlanGeneratorPort generator,
             UserRepositoryPort userRepository,
-            AiEntitlementUseCase aiEntitlement) {
+            AiEntitlementUseCase aiEntitlement,
+            AiAllowanceUseCase aiAllowance) {
         this.mealPlanRepository = mealPlanRepository;
         this.generator = generator;
         this.userRepository = userRepository;
         this.aiEntitlement = aiEntitlement;
+        this.aiAllowance = aiAllowance;
     }
 
     @Override
@@ -77,7 +82,7 @@ public class MealPlanService implements GetMealPlanUseCase, GenerateMealPlanUseC
                 user.getCarbTargetG(),
                 user.getFatTargetG(),
                 user.getGoal());
-        List<MealPlanItem> items = generator.generateWeek(targets);
+        List<MealPlanItem> items = aiAllowance.spend(userId, AiUse.MEAL_PLAN, () -> generator.generateWeek(targets));
 
         MealPlan saved = mealPlanRepository.replace(
                 new MealPlan(null, userId, user.getTenantId(), currentWeekStart(), null, items));
@@ -99,7 +104,8 @@ public class MealPlanService implements GetMealPlanUseCase, GenerateMealPlanUseC
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Refeição não encontrada no plano da semana."));
 
-        MealPlanItem alternative = generator.generateAlternative(current);
+        MealPlanItem alternative =
+                aiAllowance.spend(userId, AiUse.MEAL_SWAP, () -> generator.generateAlternative(current));
         mealPlanRepository.updateItem(
                 plan.id(),
                 current.id(),

@@ -87,6 +87,13 @@ vitalpair:
       api-key: ${ANTHROPIC_API_KEY:}
       base-url: https://api.anthropic.com
       model: ${ANTHROPIC_MODEL:claude-sonnet-5}
+    # Paid AI calls each person may make per calendar month, in their own zone. Sized so a
+    # pair using all of it still costs less than the plan (see docs/features/premium.md).
+    allowance:
+      meal-plan: ${AI_ALLOWANCE_MEAL_PLAN:5}
+      workout-plan: ${AI_ALLOWANCE_WORKOUT_PLAN:5}
+      meal-swap: ${AI_ALLOWANCE_MEAL_SWAP:30}
+      meal-photo: ${AI_ALLOWANCE_MEAL_PHOTO:60}
 
 management:
   # Operational endpoints on a port of their own, so publishing the API to the internet does
