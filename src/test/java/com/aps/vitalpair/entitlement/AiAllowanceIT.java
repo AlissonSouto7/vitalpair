@@ -8,8 +8,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -138,6 +145,46 @@ class AiAllowanceIT extends AbstractIntegrationTest {
         });
 
         assertThat(outer).isEqualTo("outer");
+        assertThat(used(user, AiUse.MEAL_SWAP)).isEqualTo(limits.mealSwap());
+    }
+
+    /**
+     * The same race with real threads: eight requests released at once for the one use left.
+     * Complements the deterministic test above, which proves the order of commit and call;
+     * this one proves the database statement itself under contention.
+     */
+    @Test
+    void eightSimultaneousRequestsForTheLastUseLetExactlyOneThrough() throws Exception {
+        Session user = premium("Crowd");
+        setUsed(user, AiUse.MEAL_SWAP, limits.mealSwap() - 1);
+        int requests = 8;
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger served = new AtomicInteger();
+        AtomicInteger refused = new AtomicInteger();
+        ExecutorService pool = Executors.newFixedThreadPool(requests);
+        try {
+            List<Future<?>> done = new ArrayList<>();
+            for (int i = 0; i < requests; i++) {
+                done.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        allowance.spend(user.userId(), AiUse.MEAL_SWAP, served::incrementAndGet);
+                    } catch (AiAllowanceUsedException e) {
+                        refused.incrementAndGet();
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (Future<?> f : done) {
+                f.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(served.get()).as("served").isEqualTo(1);
+        assertThat(refused.get()).as("refused").isEqualTo(requests - 1);
         assertThat(used(user, AiUse.MEAL_SWAP)).isEqualTo(limits.mealSwap());
     }
 
