@@ -19,9 +19,11 @@ import {
  * that ends on reload, or a button that never becomes clickable.
  */
 test.describe('signing in', () => {
-  test('a new account can register and lands inside the app', async ({ page }) => {
-    // registerThroughTheUi already waits for the redirect, which is the assertion:
-    // it fails if the form does not take the person into the application.
+  test('a new account can register, confirm its e-mail and get inside the app', async ({
+    page,
+  }) => {
+    // registerThroughTheUi follows the activation link from Mailpit, signs in and waits for
+    // the redirect, which is the assertion: it fails if any step keeps the person outside.
     const { email } = await registerThroughTheUi(page, 'Iris')
 
     expect(email).toContain('@e2e.vitalpair.app')

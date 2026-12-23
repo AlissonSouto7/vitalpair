@@ -1,0 +1,217 @@
+/* ============================================================
+   The entry door: sign-in, sign-up, password and invite screens.
+
+   Built on the fridge pieces (components/fridge); this file only lays them out. Colours come
+   from the fridge tokens, so fridge.contrast.test.ts already measures every text here: the
+   hints and errors are --fr-wall on --fr-door, everything else sits on paper.
+   ============================================================ */
+
+.fr-surface.fr-entry {
+  container: entry / inline-size;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    90deg,
+    var(--fr-door-edge),
+    var(--fr-door) 6% 94%,
+    var(--fr-door-edge)
+  );
+}
+.fr-entry-doors {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.fr-entry-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(28px, 4cqw, 64px) clamp(28px, 6cqw, 110px);
+}
+.fr-entry-form {
+  justify-content: center;
+  border-left: 3px solid var(--fr-door-edge);
+}
+/* The handle of the right door. */
+.fr-entry-form::before {
+  content: '';
+  position: absolute;
+  top: 36%;
+  left: 18px;
+  width: 14px;
+  height: 26%;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #8d9ca0, #f4f8f9 34%, #c4d0d3 58%, #7f8f93);
+  box-shadow: 7px 9px 10px var(--fr-shadow);
+}
+.dark .fr-entry-form::before {
+  background: linear-gradient(90deg, #4d5c61, #b9c6c9 34%, #87969a 58%, #48575b);
+}
+.fr-entry-in {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 470px;
+}
+.fr-entry-fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+}
+.fr-entry-in .fr-field-group {
+  width: 100%;
+}
+.fr-entry-in .fr-note {
+  margin-top: 14px;
+  font-size: 18px;
+}
+
+.fr-entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.fr-entry-wordmark {
+  font:
+    800 clamp(18px, 1.7cqw, 24px) Rubik,
+    system-ui,
+    sans-serif;
+}
+.fr-entry-big {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin: auto 0;
+}
+.fr-entry-big > p {
+  max-width: 440px;
+  margin: 0;
+  font-size: clamp(18px, 1.5cqw, 22px);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.fr-entry-big .fr-tape:first-child {
+  font-size: clamp(26px, 2.5cqw, 36px);
+}
+.fr-entry-big .fr-note {
+  max-width: 420px;
+  margin-top: 14px;
+}
+
+.fr-entry-back {
+  align-self: flex-start;
+}
+.fr-entry-end {
+  align-self: flex-end;
+  margin-top: -8px;
+}
+.fr-entry-hint {
+  margin: -6px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.fr-entry-hint b {
+  font-weight: 800;
+}
+.fr-entry-lead {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.fr-entry-small {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+.fr-entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px;
+  margin: 6px 0;
+}
+.fr-entry-penguin {
+  align-self: flex-end;
+  margin-right: 24px;
+}
+.fr-entry-center {
+  align-self: center;
+  margin-bottom: 12px;
+}
+.fr-entry .fr-note .fr-sticker {
+  margin-top: 12px;
+  background: var(--fr-partner);
+}
+.fr-entry-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+.fr-entry-foot > .fr-press {
+  width: 100%;
+  min-height: 52px;
+  font-size: 18px;
+}
+.fr-entry .google-button {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+.fr-entry-pop {
+  animation: fr-entry-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes fr-entry-pop {
+  from {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+
+/* Phone, or any narrow window: one door, the form under the top row. */
+@container entry (max-width: 900px) {
+  .fr-entry-doors {
+    display: flex;
+    flex-direction: column;
+  }
+  .fr-entry-side {
+    gap: 18px;
+    padding: 20px 22px 0;
+  }
+  .fr-entry-big {
+    display: none;
+  }
+  .fr-entry-form {
+    flex: 1;
+    justify-content: flex-start;
+    padding: 20px 22px 28px;
+    border: 0;
+  }
+  .fr-entry-form::before {
+    display: none;
+  }
+  .fr-entry-in {
+    flex: 1;
+    max-width: none;
+  }
+  .fr-entry-foot {
+    margin-top: auto;
+    padding-top: 10px;
+  }
+  .fr-entry-tags {
+    gap: 22px;
+  }
+  .fr-entry .fr-tag {
+    width: 140px;
+  }
+}

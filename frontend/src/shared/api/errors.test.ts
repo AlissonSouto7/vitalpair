@@ -1,7 +1,13 @@
 import { AxiosError, AxiosHeaders } from 'axios'
 import { describe, expect, it } from 'vitest'
 
-import { getApiErrorMessage, getFieldErrors, getRequestId, getStatus } from './errors'
+import {
+  getApiErrorMessage,
+  getFieldErrors,
+  getRequestId,
+  getRetryAfterSeconds,
+  getStatus,
+} from './errors'
 
 /** An AxiosError shaped like a real response from this API. */
 function apiError(status: number, data: unknown): AxiosError {
@@ -94,5 +100,23 @@ describe('getStatus', () => {
     expect(getStatus(apiError(429, {}))).toBe(429)
     expect(getStatus(new AxiosError('network error'))).toBeNull()
     expect(getStatus('boom')).toBeNull()
+  })
+})
+
+describe('getRetryAfterSeconds', () => {
+  it('reads how long the rate limiter asked to wait', () => {
+    // RateLimitFilter sends Retry-After, in seconds, with the 429.
+    const error = apiError(429, { success: false })
+    error.response!.headers = new AxiosHeaders({ 'Retry-After': '42' })
+
+    expect(getRetryAfterSeconds(error)).toBe(42)
+  })
+
+  it('has no answer when the header is missing or is not a number', () => {
+    expect(getRetryAfterSeconds(apiError(429, { success: false }))).toBeNull()
+    const odd = apiError(429, { success: false })
+    odd.response!.headers = new AxiosHeaders({ 'Retry-After': 'logo' })
+    expect(getRetryAfterSeconds(odd)).toBeNull()
+    expect(getRetryAfterSeconds(new Error('offline'))).toBeNull()
   })
 })

@@ -313,7 +313,8 @@ public class SeasonService implements GetSeasonUseCase, RecordPointUseCase, Upda
     }
 
     private String initialStake(Pair pair) {
-        // Onboarding does not store a stake on the pair yet; the default applies.
+        // The default until somebody chooses: the onboarding (for whoever joins a pair), the
+        // season screen and the pair screen all write it through PUT /season/stake.
         return DEFAULT_STAKE;
     }
 

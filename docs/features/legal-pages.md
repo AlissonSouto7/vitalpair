@@ -16,7 +16,7 @@ promise somebody can be held to.
 
 |                   |                                            |
 | ----------------- | ------------------------------------------ |
-| Frontend routes   | `/privacidade`, `/termos`, `/contato`      |
+| Frontend routes   | `/privacy`, `/terms`, `/contact`           |
 | Who can access it | anyone, signed in or not                   |
 | Backend package   | none. The pages are content, not endpoints |
 | Feature flag      | none                                       |
@@ -101,7 +101,7 @@ Three writing problems were fixed alongside them:
 | -------------------------------- | --------- | --------------------------------------------------------------------------------------------- |
 | `locales.test.ts` (89 cases)     | unit      | A key added to one language and forgotten in the other three                                  |
 | `ContactPage.test.tsx` (3 cases) | component | The form discarding the message; empty or invalid fields accepted; the `mailto:` missing data |
-| `e2e/navigation.spec.ts`         | browser   | `/termos` opens and renders rather than showing raw translation keys                          |
+| `e2e/navigation.spec.ts`         | browser   | `/terms` opens and renders rather than showing raw translation keys                           |
 
 ```bash
 npm --prefix frontend test -- src/locales src/features/legal

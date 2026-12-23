@@ -1,4 +1,4 @@
 #
-#Wed Oct 14 10:55:18 BRT 2026
-slices\ matching\ 'com.aps.vitalpair.(*)..'\ should\ be\ free\ of\ cycles=a0559170-89a3-4745-9fb8-d18e475304be
-no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ '..application..',\ because\ a\ port\ whose\ type\ lives\ outside\ the\ domain\ inverts\ the\ dependency\ it\ declares=93dd7999-eb05-40c2-bb4d-d167f730bcdf
+#Tue Dec 22 11:01:05 BRT 2026
+slices\ matching\ 'com.aps.vitalpair.(*)..'\ should\ be\ free\ of\ cycles=ab6e025a-59fc-422b-aa35-459e77cec5ae
+no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ '..application..',\ because\ a\ port\ whose\ type\ lives\ outside\ the\ domain\ inverts\ the\ dependency\ it\ declares=c9584c65-7db2-4098-9ffb-f87f214a6d1f
