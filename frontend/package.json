@@ -24,7 +24,7 @@
     "@fontsource/rubik": "^5.3.1",
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.108.9",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "i18next": "^26.4.2",
     "i18next-browser-languagedetector": "^8.3.2",
     "react": "^19.3.1",
@@ -35,7 +35,7 @@
     "react-router-dom": "^7.18.0",
     "sonner": "^2.0.8",
     "zod": "^4.5.4",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -47,20 +47,20 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.17.0",
     "eslint-plugin-import-x": "^4.20.4",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jsdom": "^26.1.0",
     "knip": "^5.88.1",
     "msw": "^2.15.0",
     "tailwindcss": "^4.3.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.2.2",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12"
   },
   "engines": {
